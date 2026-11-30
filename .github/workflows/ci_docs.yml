@@ -41,6 +41,7 @@ jobs:
             --max-retries 3
             --timeout 30
             --accept 200,202,206,429
+            --remap "^https://github.com/d-SEAMS/yodaStruct/blob/${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}/docs/source/ file://${{ github.workspace }}/docs/source/"
             --exclude "^https://lua\.dseams\.info"
             --exclude "_static/"
             "docs/build/**/*.html" README.md
