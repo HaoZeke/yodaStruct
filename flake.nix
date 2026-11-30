@@ -6,7 +6,7 @@
     nixpkgsIntelDarwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     # Source only: meson builds seams-core as a static subproject.
     seams-core = {
-      url = "github:d-SEAMS/seams-core/v2.14.2";
+      url = "github:d-SEAMS/seams-core/v2.15.0";
       flake = false;
     };
   };

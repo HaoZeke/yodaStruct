@@ -23,12 +23,12 @@ let
   linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
     repo = "linkcell";
-    rev = "v0.6.0";
-    hash = "sha256-C1RPSOQHsBjfYxsw5Si6Q4+B+YGlQjNHitinndAv8XA=";
+    rev = "8da70c187d7afe12ec3d915b050077911e2d71db";
+    hash = "sha256-girboz3/paG037kS2X5M5z9Eo2ZO0FIx5en6uhiBnlI=";
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
-    hash = "sha256-2QscNVUPmCrwO1cAHWnDZAtU8Hsr6Bl/WTO65WwDsC8=";
+    hash = "sha256-tA80Kdax1fXOXnezcGuTrQ+XT1CcCVp6S4L8aLJfZXk=";
   };
   libompPrefix = symlinkJoin {
     name = "yodastruct-libomp";
@@ -54,7 +54,7 @@ stdenv.mkDerivation {
   # import dseams_version as v
   # cog.outl('  version = "%s";' % v.VERSION)
   # ]]]
-  version = "2.14.2";
+  version = "2.15.0";
   # [[[end]]]
 
   src = lib.fileset.toSource {
@@ -106,9 +106,8 @@ stdenv.mkDerivation {
     cp -R ${linkcellSrc} subprojects/linkcell
     chmod -R u+w subprojects/linkcell
     cp ${seams-core-src}/subprojects/linkcell.wrap subprojects/linkcell.wrap
-    for patch in linkcell-conda-openmp.patch linkcell-macos-rpath.patch; do
-      patch -d subprojects/linkcell -p1 < "subprojects/seams-core/subprojects/packagefiles/$patch"
-    done
+    patch -d subprojects/linkcell -p1 \
+      < subprojects/seams-core/subprojects/packagefiles/linkcell-omp-test.patch
   '';
 
   doCheck = true;
