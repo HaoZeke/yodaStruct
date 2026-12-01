@@ -61,7 +61,7 @@ meson install -C builddir --no-rebuild --destdir "$PWD/builddir/rock-install"
 mkdir -p "$(LUADIR)" "$(LIBDIR)"
 cp lua/dseams.lua lua/yoda.lua lua/dseams.fnl lua/yoda.fnl "$(LUADIR)/"
 cp builddir/rock-install/usr/lib/dseams_core.so "$(LIBDIR)/"
-for library in builddir/rock-install/usr/lib/libseams-chemfiles*; do
+for library in builddir/rock-install/usr/lib/libseams-chemfiles* builddir/rock-install/usr/lib/liblinkcell_eh.*; do
    if [ -f "$library" ]; then
       cp -P "$library" "$(LIBDIR)/"
    fi

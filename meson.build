@@ -184,6 +184,13 @@ dseams_core = shared_module(
     install: true,
 )
 
+if host_machine.system() == 'darwin'
+    meson.add_install_script(
+        find_program('tools/relocate-linkcell.sh'),
+        get_option('libdir'),
+    )
+endif
+
 summary(
     {
         'PDB/GRO/DCD (chemfiles)': lua_has_chemfiles,
