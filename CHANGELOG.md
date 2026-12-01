@@ -10,6 +10,17 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.15.0] - 2026-11-30
+
+### Changed
+
+- Build the Lua and Fennel module with seams-core 2.15.0.
+
+### Fixed
+
+- Load the bundled Linkcell library from staged macOS installs and LuaRocks trees.
+
+
 ## [2.14.2] - 2026-11-24
 
 ### Added
