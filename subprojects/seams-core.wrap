@@ -1,5 +1,10 @@
 [wrap-git]
 directory = seams-core
 url = https://github.com/d-SEAMS/seams-core.git
+# [[[cog
+# import dseams_version as v
+# cog.outl(f"revision = v{v.VERSION}")
+# ]]]
 revision = v2.15.0
+# [[[end]]]
 depth = 1
