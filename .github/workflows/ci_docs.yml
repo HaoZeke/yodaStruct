@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-docs:
     runs-on: ubuntu-latest
@@ -28,6 +32,8 @@ jobs:
         run: python3 tools/seo.py docs/build
       - name: Validate SEO metadata on every page
         run: python3 tools/validate_seo.py docs/build
+      - name: Record the documentation revision
+        run: printf '%s\n' "$GITHUB_SHA" > docs/build/build-revision.txt
       # Links between pages are checked as files in the build; links out
       # are fetched with retries.
       - name: Check links in the built site
@@ -67,10 +73,17 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - name: Wait for Pages to publish
-        run: sleep 120
+      - name: Wait for this revision on Pages
+        timeout-minutes: 15
+        run: |
+          revision_url="https://lua.dseams.info/build-revision.txt?rev=${GITHUB_SHA}"
+          until live_revision=$(curl --fail --silent --max-time 10 "$revision_url") &&
+                test "$live_revision" = "$GITHUB_SHA"; do
+            sleep 10
+          done
       - name: Page list
         run: |
+          test "$(cat site/build-revision.txt)" = "$GITHUB_SHA"
           (cd site && find . -name '*.html' -not -path './_static/*' | sed 's#^\./#https://lua.dseams.info/#') > pages.txt
           wc -l pages.txt
       - name: Lychee
