@@ -10,12 +10,14 @@ Tutorials are learning-oriented. The flagship path is
 | Tutorial | Description |
 |----------+-------------|
 | [[file:read-and-classify.org][Read a dump and classify]] | Load the shipped LAMMPS dump, run CHILL+, and flag HC / DDC cages |
+| [[file:hydrogen-bonds.org][Count hydrogen-bonded water pairs]] | Read oxygen and hydrogen coordinates and count unique pairs |
 
 #+begin_export rst
 .. toctree::
    :maxdepth: 1
 
    read-and-classify
+   hydrogen-bonds
 #+end_export
 
 How-tos solve a goal you already have. Reference names the Lua
