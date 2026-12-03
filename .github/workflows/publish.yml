@@ -1,0 +1,93 @@
+name: Publish to LuaRocks
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luarocks-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.repository == 'd-SEAMS/yodaStruct' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.release_tag || github.ref_name }}
+          persist-credentials: false
+      - name: Upload the tagged rockspec
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import http.client
+          import json
+          import os
+          from pathlib import Path
+          import re
+          from urllib.parse import urlencode, urlsplit
+          import uuid
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+              raise SystemExit("Expected a stable version tag")
+          version = f"{tag[1:]}-1"
+          rockspec = Path("rockspec").read_text()
+          for field, expected in (("package", "dseams"), ("version", version), ("tag", tag)):
+              values = re.findall(rf'^\s*{field} = "([^"]+)"(?:,)?$', rockspec, re.M)
+              if values != [expected]:
+                  raise SystemExit(f"Rockspec {field} does not match the release")
+
+          key = os.environ["LUAROCKS_API_KEY"]
+          if not key:
+              raise SystemExit("Missing LuaRocks publishing credential")
+
+          def registry(method, path, body=None, content_type=None):
+              headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+              if content_type:
+                  headers["Content-Type"] = content_type
+              connection = http.client.HTTPSConnection("luarocks.org", timeout=30)
+              try:
+                  connection.request(method, f"/api/1/bearer/{path}", body, headers)
+                  response = connection.getresponse()
+                  payload = json.loads(response.read())
+                  if response.status != 200 or payload.get("errors"):
+                      if payload.get("two_factor_required"):
+                          raise SystemExit("LuaRocks requires a two-factor token for uploads")
+                      raise SystemExit(f"LuaRocks {method} failed (HTTP {response.status})")
+                  return payload
+              finally:
+                  connection.close()
+
+          query = urlencode({"package": "dseams", "version": version})
+          if registry("GET", f"check_rockspec?{query}").get("version"):
+              raise SystemExit(f"dseams {version} already exists on LuaRocks")
+
+          boundary = uuid.uuid4().hex
+          filename = f"dseams-{version}.rockspec"
+          body = (
+              f"--{boundary}\r\n"
+              f'Content-Disposition: form-data; name="rockspec_file"; filename="{filename}"\r\n'
+              "Content-Type: text/plain\r\n\r\n"
+              f"{rockspec}\r\n--{boundary}--\r\n"
+          ).encode()
+          published = registry("POST", "upload", body, f"multipart/form-data; boundary={boundary}")
+          if published["module"]["name"] != "dseams" or published["version"]["version_name"] != version:
+              raise SystemExit("LuaRocks did not confirm the requested package and version")
+          url = published["module_url"]
+          parsed_url = urlsplit(url)
+          if parsed_url.scheme == "https" and parsed_url.netloc == "luarocks.org":
+              print(f"Published dseams {version} at {url}")
+          PY

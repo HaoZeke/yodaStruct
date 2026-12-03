@@ -4,8 +4,7 @@
 #   cogapp copies that version into ci/version/files.txt
 #   YODA_RELEASE_DATE=$(date +%F) on that command sets date-released
 #   towncrier writes CHANGELOG.md
-# luarocks new_version names the upload rockspec.
-# The tag push is the maintainer's. Publishing to LuaRocks is luarocks upload.
+# The tag push starts the LuaRocks rockspec upload.
 
 from_latest_tag = true
 ignore_merge_commits = true
@@ -22,7 +21,7 @@ pre_bump_hooks = [
 
 post_bump_hooks = [
     "git --no-pager show --stat HEAD",
-    "echo \"Tagged v{{version}}. Push this commit and the tag, then luarocks new_version rockspec {{version}} --tag v{{version}} and luarocks upload dseams-{{version}}-1.rockspec.\"",
+    "echo \"Tagged v{{version}}. Push this commit and tag to publish its rockspec on LuaRocks.\"",
 ]
 
 [commit_types]
