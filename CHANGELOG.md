@@ -10,6 +10,19 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.1] - 2026-12-03
+
+
+### Added
+
+- Show how to count unique hydrogen-bonded water pairs from the Lua adjacency table.
+- Teach radial distributions, running coordination, and number density in Lua and Fennel.
+
+### Fixed
+
+- State the minimum-image convention and the slab-density units in the Lua and Fennel tutorial.
+
+
 ## [2.16.0] - 2026-12-02
 
 ### Changed
