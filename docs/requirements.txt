@@ -4,3 +4,4 @@ sphinx-sitemap
 sphinx-design
 sphinxcontrib-mermaid
 breathe
+sphinxcontrib-bibtex

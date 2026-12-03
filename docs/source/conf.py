@@ -21,7 +21,10 @@ extensions = [
     "sphinx_sitemap",
     "sphinx_design",
     "sphinxcontrib.mermaid",
+    "sphinxcontrib.bibtex",
 ]
+
+bibtex_bibfiles = ["references.bib"]
 
 breathe_projects = {"dseams": "xml"}
 breathe_default_project = "dseams"

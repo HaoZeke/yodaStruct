@@ -23,6 +23,7 @@
 
 (require 'ox-rst)
 (require 'ox-publish)
+(load (expand-file-name "org-cite-sphinx.el" (file-name-directory load-file-name)))
 
 ;; ox-rst 2025-04 needs org-element-type-p (Org 9.7+). Ubuntu emacs-nox is 29/9.6.
 (require 'org-element)
