@@ -1,3 +1,2 @@
-# ACS answers automated clients with 403. The DOIs are valid.
-https://doi\.org/10\.1021/
+# Publisher pages answer automated clients with 403. DOI links use the resolver API.
 https://pubs\.acs\.org/
