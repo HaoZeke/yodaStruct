@@ -696,9 +696,9 @@ sol::table directedHydrogenBonds(sol::this_state ts, const Cloud &cloud,
   for (std::size_t i = 0; i < edges.size(); ++i) {
     const auto &edge = edges[i];
     sol::table row = lua.create_table(0, 6);
-    row["donor"] = cloud.pts.at(edge.donor).atomID;
-    row["hydrogen"] = cloud.pts.at(edge.hydrogen).atomID;
-    row["acceptor"] = cloud.pts.at(edge.acceptor).atomID;
+    row["donor"] = cloud.pts.at(static_cast<std::size_t>(edge.donor)).atomID;
+    row["hydrogen"] = cloud.pts.at(static_cast<std::size_t>(edge.hydrogen)).atomID;
+    row["acceptor"] = cloud.pts.at(static_cast<std::size_t>(edge.acceptor)).atomID;
     row["d_DA"] = edge.d_DA;
     row["d_AH"] = edge.d_AH;
     row["angle"] = edge.angle;
