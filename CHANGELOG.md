@@ -10,6 +10,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.3] - 2026-12-05
+
+### Added
+
+- Expose directed hydrogen-bond geometry with persistent atom IDs and
+  native streaming lifetime curves in Lua and Fennel.
+
+
 ## [2.16.2] - 2026-12-05
 
 ### Changed
