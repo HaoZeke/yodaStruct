@@ -52,7 +52,7 @@ Fennel ~require~ falls through to Lua ~package.path~, so
 ~read~, ~has_chemfiles~, ~has_readcon~, ~neighbors~,
 ~neighbors_pair~, ~cn~, ~rdf~, ~running_cn~, ~knn~, ~chill_plus~,
 ~chill~, ~cages~, ~hbonds~, ~directed_hbonds~, ~hbond_lifetime~,
-~density~, ~site_table~, ~pairs~,
+~voronoi~, ~density~, ~site_table~, ~pairs~,
 ~domain~, and ~.core~. Public Lua names use underscores.
 
 Scripts that mention ~readFrameOnlyOne~, ~functionScript~, or

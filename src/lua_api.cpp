@@ -12,6 +12,7 @@
 #include <cluster.hpp>
 #include <density.hpp>
 #include <franzblau.hpp>
+#include <generic.hpp>
 #include <cage_enum.hpp>
 #include <mol_sys.hpp>
 #include <neighbours.hpp>
@@ -560,6 +561,56 @@ sol::table voronoiFacetWeights(sol::this_state ts, const Cloud &yCloud,
   return out;
 }
 
+sol::table voronoiGeometry(sol::this_state ts, const Cloud &cloud, double seedRadius) {
+  sol::state_view lua(ts);
+  if (seedRadius < 0.0 || !std::isfinite(seedRadius)) {
+    throw std::invalid_argument("Voronoi seed radius must be nonnegative and finite");
+  }
+  const auto box = gen::makeFracBox(cloud);
+  if (!box.ok || cloud.nop <= 0) {
+    throw std::invalid_argument("Voronoi geometry needs a periodic frame");
+  }
+  if (seedRadius == 0.0) {
+    // Use the mean generator spacing as the initial search radius.
+    seedRadius = std::cbrt(box.lx) * std::cbrt(box.ly) * std::cbrt(box.lz) /
+                 std::cbrt(static_cast<double>(cloud.nop));
+  }
+  const auto cells = chill::voronoiCells(cloud, seedRadius);
+  std::vector<double> volumes, surfaces, areas;
+  std::vector<int> neighbours;
+  std::vector<std::array<int, 3>> shifts;
+  std::vector<std::array<double, 3>> vertices;
+  std::vector<std::size_t> siteOffsets{0}, faceOffsets{0};
+  volumes.reserve(cells.size());
+  surfaces.reserve(cells.size());
+  siteOffsets.reserve(cells.size() + 1);
+  for (const auto &cell : cells) {
+    if (!cell.certified) {
+      throw std::runtime_error("Voronoi search could not certify every cell");
+    }
+    volumes.push_back(cell.volume);
+    surfaces.push_back(cell.surfaceArea);
+    for (const auto &face : cell.faces) {
+      areas.push_back(face.area);
+      neighbours.push_back(face.neighbour + 1);
+      shifts.push_back(face.shift);
+      vertices.insert(vertices.end(), face.vertices.begin(), face.vertices.end());
+      faceOffsets.push_back(vertices.size());
+    }
+    siteOffsets.push_back(areas.size());
+  }
+  sol::table geometry = lua.create_table(0, 8);
+  geometry["volumes"] = sol::as_table(volumes);
+  geometry["surface_areas"] = sol::as_table(surfaces);
+  geometry["site_offsets"] = sol::as_table(siteOffsets);
+  geometry["face_areas"] = sol::as_table(areas);
+  geometry["neighbours"] = sol::as_table(neighbours);
+  geometry["shifts"] = sol::as_nested(shifts);
+  geometry["face_offsets"] = sol::as_table(faceOffsets);
+  geometry["vertex_offsets"] = sol::as_nested(vertices);
+  return geometry;
+}
+
 sol::table classifyTemplates(sol::this_state ts, const Cloud &cloud,
                              std::vector<std::vector<int>> nList, int kNeigh) {
   sol::state_view lua(ts);
@@ -883,6 +934,7 @@ void registerOrder(sol::state_view lua, sol::table m) {
   m.set_function("steinhardtQl", steinhardtQl);
   m.set_function("steinhardtQlVoronoi", steinhardtQlVoronoi);
   m.set_function("voronoiFacetWeights", voronoiFacetWeights);
+  m.set_function("voronoiGeometry", voronoiGeometry);
   // Legacy spellings kept for the bulk example scripts
   // Mutate in place and return the same Cloud&. conda sol is older
   // than the vendored header and has no sol::returns_self.

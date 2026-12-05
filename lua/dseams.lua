@@ -240,6 +240,12 @@ function dseams.hbond_lifetime(o)
   return core.newHbondLifetime(lag, o.dt, stride, o.directed ~= false)
 end
 
+-- Certified periodic geometry; seed_radius=0 estimates from the site density.
+function dseams.voronoi(cloud, o)
+  o = opts(o)
+  return core.voronoiGeometry(cloud, o.seed_radius or 0)
+end
+
 local axis_indices = {x = 0, y = 1, z = 2}
 
 function dseams.density(cloud, o)

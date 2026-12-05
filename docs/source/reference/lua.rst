@@ -90,6 +90,9 @@ Public names
 ``hbond_lifetime``
     streaming lifetime accumulator.
 
+``voronoi``
+    certified periodic cell and image-resolved face geometry.
+
 ``density``
     Cartesian number-density profile.
 
@@ -557,6 +560,19 @@ defaults to true. The object is collected by Lua.
 
 `Measure hydrogen-bond geometry and lifetimes <../tutorials/hydrogen-bonds.rst>`_
 shows the trajectory loop and interpretation.
+
+``voronoi(cloud[, opts])``
+--------------------------
+
+Tessellates the selected generators in their periodic box.
+``seed_radius`` is the initial radius in angstrom (zero estimates the
+mean site spacing). The certified result contains ``volumes``,
+``surface_areas``, ``site_offsets``, ``face_areas``, ``neighbours``,
+``shifts``, ``face_offsets``, and ``vertex_offsets``. Neighbour indices
+are one-based; offsets count faces and vertices from zero.
+
+See `Measure periodic Voronoi geometry <../tutorials/voronoi.rst>`_
+for a one-site example and face inspection.
 
 ``density(cloud[, opts])``
 --------------------------

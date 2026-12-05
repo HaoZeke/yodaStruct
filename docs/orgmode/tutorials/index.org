@@ -10,8 +10,9 @@ Tutorials are learning-oriented. The flagship path is
 | Tutorial | Description |
 |----------+-------------|
 | [[file:read-and-classify.org][Read a dump and classify]] | Load the shipped LAMMPS dump, run CHILL+, and flag HC / DDC cages |
-| [[file:hydrogen-bonds.org][Count hydrogen-bonded water pairs]] | Read oxygen and hydrogen coordinates and count unique pairs |
+| [[file:hydrogen-bonds.org][Measure hydrogen-bond geometry and lifetimes]] | Identify donor and acceptor IDs, then measure persistence |
 | [[file:radial-structure.org][Measure ion coordination and density]] | Compare neighbour counts and slab densities from Lua and Fennel |
+| [[file:voronoi.org][Measure periodic Voronoi geometry]] | Inspect volumes, surface areas and image-resolved faces |
 
 #+begin_export rst
 .. toctree::
@@ -20,6 +21,7 @@ Tutorials are learning-oriented. The flagship path is
    read-and-classify
    hydrogen-bonds
    radial-structure
+   voronoi
 #+end_export
 
 How-tos solve a goal you already have. Reference names the Lua

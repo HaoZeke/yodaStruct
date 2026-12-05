@@ -251,6 +251,10 @@ sol::table steinhardtQlVoronoi(sol::this_state ts, const Cloud &yCloud,
 sol::table voronoiFacetWeights(sol::this_state ts, const Cloud &yCloud,
                                double candidateCutoff);
 
+/** Certified ordinary periodic cell volumes, faces and vertices. */
+sol::table voronoiGeometry(sol::this_state ts, const Cloud &cloud, double seedRadius);
+
+
 /** @} */
 
 /** @name Structure descriptors

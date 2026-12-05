@@ -48,6 +48,9 @@
 (fn hbond-lifetime [opts]
   (impl.hbond_lifetime opts))
 
+(fn voronoi [cloud opts]
+  (impl.voronoi cloud opts))
+
 (fn density [cloud opts]
   (impl.density cloud opts))
 
@@ -75,6 +78,7 @@
  :hbonds hbonds
  :directed-hbonds directed-hbonds
  :hbond-lifetime hbond-lifetime
+ :voronoi voronoi
  :density density
  :site-table site-table
  :pairs pairs

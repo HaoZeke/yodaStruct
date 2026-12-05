@@ -43,6 +43,7 @@ local nl = dseams.core.neighListO(3.5, cloud, 2)
 - ~hbonds~ :: hydrogen-bond adjacency table.
 - ~directed_hbonds~ :: donor, hydrogen and acceptor IDs and geometry.
 - ~hbond_lifetime~ :: streaming lifetime accumulator.
+- ~voronoi~ :: certified periodic cell and image-resolved face geometry.
 - ~density~ :: Cartesian number-density profile.
 - ~site_table~ :: parse a type-to-site mapping.
 - ~pairs~ :: mutual nearest cation-anion pairs.
@@ -461,6 +462,18 @@ defaults to true. The object is collected by Lua.
 
 [[file:../tutorials/hydrogen-bonds.org][Measure hydrogen-bond geometry and lifetimes]]
 shows the trajectory loop and interpretation.
+
+* @@rst:``voronoi(cloud[, opts])``@@
+
+Tessellates the selected generators in their periodic box.
+~seed_radius~ is the initial radius in angstrom (zero estimates the
+mean site spacing). The certified result contains ~volumes~,
+~surface_areas~, ~site_offsets~, ~face_areas~, ~neighbours~,
+~shifts~, ~face_offsets~, and ~vertex_offsets~. Neighbour indices
+are one-based; offsets count faces and vertices from zero.
+
+See [[file:../tutorials/voronoi.org][Measure periodic Voronoi geometry]]
+for a one-site example and face inspection.
 
 * @@rst:``density(cloud[, opts])``@@
 
