@@ -27,9 +27,16 @@
 #include <topo_fingerprint.hpp>
 #include <topo_one_dim.hpp>
 #include <topo_two_dim.hpp>
+#include <trajectory.hpp>
 #include <voronoi_qlm.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -611,6 +618,111 @@ void registerIO(sol::state_view lua, sol::table m) {
   m.set_function("writeHistogram", writeHistogram);
 }
 
+sol::table directedHydrogenBonds(sol::this_state ts, const Cloud &cloud,
+                                 std::vector<int> donors,
+                                 std::vector<int> acceptors, int hydrogen,
+                                 double cutoff, double dist, double angle,
+                                 bool excludeSameMol) {
+  sol::state_view lua(ts);
+  if (cloud.nop == 0) {
+    throw std::invalid_argument("hydrogen-bond geometry needs a nonempty frame");
+  }
+  if (!(cutoff > 0.0) || !(dist > 0.0) || !(angle > 0.0) ||
+      !std::isfinite(cutoff) || !std::isfinite(dist) ||
+      !std::isfinite(angle)) {
+    throw std::invalid_argument("hydrogen-bond cutoffs must be positive and finite");
+  }
+  if (hydrogen <= 0 || std::find(donors.begin(), donors.end(), hydrogen) != donors.end() ||
+      std::find(acceptors.begin(), acceptors.end(), hydrogen) != acceptors.end()) {
+    throw std::invalid_argument("hydrogen type must be positive and distinct from heavy-atom types");
+  }
+  const auto edges = bond::directedHydrogenBonds(
+      cloud, cutoff, dist, angle, donors, acceptors, hydrogen, excludeSameMol);
+  if (edges.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    throw std::length_error("too many directed bonds for a Lua table");
+  }
+  sol::table result = lua.create_table(static_cast<int>(edges.size()), 0);
+  for (std::size_t i = 0; i < edges.size(); ++i) {
+    const auto &edge = edges[i];
+    sol::table row = lua.create_table(0, 6);
+    row["donor"] = cloud.pts.at(edge.donor).atomID;
+    row["hydrogen"] = cloud.pts.at(edge.hydrogen).atomID;
+    row["acceptor"] = cloud.pts.at(edge.acceptor).atomID;
+    row["d_DA"] = edge.d_DA;
+    row["d_AH"] = edge.d_AH;
+    row["angle"] = edge.angle;
+    result[i + 1] = row;
+  }
+  return result;
+}
+
+namespace {
+int bondId(const sol::table &row, const char *key) {
+  const auto object = row.get<sol::object>(key);
+  if (object.get_type() != sol::type::number) {
+    throw std::invalid_argument("each edge needs integer donor and acceptor IDs");
+  }
+  const double value = object.as<double>();
+  if (!std::isfinite(value) || value != std::trunc(value) ||
+      value < std::numeric_limits<int>::min() ||
+      value > std::numeric_limits<int>::max()) {
+    throw std::invalid_argument("each edge needs integer donor and acceptor IDs");
+  }
+  return static_cast<int>(value);
+}
+
+void pushHbondEdges(traj::HbondLifetimeAccumulator &self, const sol::table &edges) {
+  std::vector<int> donors, acceptors;
+  const std::size_t count = edges.size();
+  donors.reserve(count);
+  acceptors.reserve(count);
+  for (std::size_t i = 1; i <= count; ++i) {
+    const auto row = edges.get<sol::optional<sol::table>>(i);
+    if (!row) {
+      throw std::invalid_argument("edges must be an array of donor-acceptor tables");
+    }
+    donors.push_back(bondId(*row, "donor"));
+    acceptors.push_back(bondId(*row, "acceptor"));
+  }
+  if (!self.push(donors.data(), acceptors.data(), donors.size())) {
+    throw std::runtime_error("could not accumulate hydrogen-bond frame");
+  }
+}
+} // namespace
+
+void registerHbondLifetime(sol::table m) {
+  m.new_usertype<traj::HbondLifetimeAccumulator>(
+      "HbondLifetime", sol::no_constructor,
+      "push", &pushHbondEdges,
+      "curve",
+      [](sol::this_state ts, const traj::HbondLifetimeAccumulator &self) {
+        sol::state_view lua(ts);
+        std::vector<double> time, intermittent, continuous;
+        std::vector<std::size_t> origins;
+        self.curve(time, intermittent, continuous, origins);
+        sol::table result = lua.create_table(0, 4);
+        result["lag_time"] = sol::as_table(time);
+        result["intermittent"] = sol::as_table(intermittent);
+        result["continuous"] = sol::as_table(continuous);
+        result["n_origins"] = sol::as_table(origins);
+        return result;
+      });
+  m.set_function("newHbondLifetime", [](lua_Integer lag, double dt,
+                                       lua_Integer stride, bool directed) {
+    if (lag < 0 || stride <= 0 ||
+        static_cast<std::uintmax_t>(lag) > std::numeric_limits<std::size_t>::max() ||
+        static_cast<std::uintmax_t>(stride) > std::numeric_limits<std::size_t>::max()) {
+      throw std::invalid_argument("max_lag must be nonnegative and origin_stride positive");
+    }
+    auto out = std::make_unique<traj::HbondLifetimeAccumulator>(
+        static_cast<std::size_t>(lag), static_cast<std::size_t>(stride), dt, directed);
+    if (!out->valid()) {
+      throw std::invalid_argument("invalid hydrogen-bond lifetime lag, stride, or timestep");
+    }
+    return out;
+  });
+}
+
 void registerNeighbours(sol::state_view lua, sol::table m) {
   m.set_function("neighListO",
                  [](double rcutoff, const Cloud &yCloud, int typeI) {
@@ -647,6 +759,8 @@ void registerNeighbours(sol::state_view lua, sol::table m) {
   // and a container userdata both bind to a by-value vector; a reference
   // parameter accepts only the userdata and reads a table as garbage
   m.set_function("neighborList", nneigh::neighListO);
+  m.set_function("directedHydrogenBonds", directedHydrogenBonds);
+  registerHbondLifetime(m);
   m.set_function("bondNetworkByIndex",
                  [](const Cloud &yCloud, std::vector<std::vector<int>> nList) {
                    return sol::as_nested(neighbourListByIndex(yCloud, nList));

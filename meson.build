@@ -327,6 +327,14 @@ if lua_exe_found
         timeout: 120,
     )
     test(
+        'dseams_hbond_lifetime',
+        lua_exe,
+        args: [meson.project_source_root() / 'example_lua/library/hbond_lifetime.lua'],
+        env: lua_test_env,
+        workdir: meson.project_source_root(),
+        timeout: 120,
+    )
+    test(
         'dseams_library_workflows',
         lua_exe,
         args: [

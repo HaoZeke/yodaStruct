@@ -219,6 +219,27 @@ function dseams.hbonds(cloud, o)
                               o.h_type or 1, o.dist, o.angle)
 end
 
+-- Independent donor and acceptor sets on a cloud containing all atoms.
+function dseams.directed_hbonds(cloud, o)
+  o = opts(o)
+  assert(type(o.donor_types) == "table", "directed_hbonds needs donor_types")
+  assert(type(o.acceptor_types) == "table", "directed_hbonds needs acceptor_types")
+  return core.directedHydrogenBonds(cloud, o.donor_types, o.acceptor_types,
+    o.h_type or 2, o.cutoff or 3.5, o.dist or 2.42, o.angle or 30.0,
+    o.exclude_same_mol ~= false)
+end
+
+-- max_lag and origin_stride are saved-frame counts; dt is frame spacing.
+function dseams.hbond_lifetime(o)
+  o = opts(o)
+  local lag = math.tointeger(o.max_lag)
+  local stride = math.tointeger(o.origin_stride or 1)
+  assert(lag and lag >= 0, "max_lag must be a nonnegative integer")
+  assert(stride and stride >= 1, "origin_stride must be a positive integer")
+  assert(type(o.dt) == "number", "hbond_lifetime needs dt")
+  return core.newHbondLifetime(lag, o.dt, stride, o.directed ~= false)
+end
+
 local axis_indices = {x = 0, y = 1, z = 2}
 
 function dseams.density(cloud, o)

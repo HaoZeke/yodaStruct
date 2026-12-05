@@ -128,6 +128,13 @@ std::vector<std::vector<int>> getHbondNetworkFromClouds(
     Cloud &yCloud, Cloud &hCloud, std::vector<std::vector<int>> nList,
     sol::optional<double> dist, sol::optional<double> angle);
 
+/** Directed donor, hydrogen and acceptor atom IDs and minimum-image geometry. */
+sol::table directedHydrogenBonds(sol::this_state ts, const Cloud &cloud,
+                                 std::vector<int> donors,
+                                 std::vector<int> acceptors, int hydrogen,
+                                 double cutoff, double dist, double angle,
+                                 bool excludeSameMol);
+
 /** I-J neighbour list. Like-type reuses neighListO. */
 std::vector<std::vector<int>> neighListPair(double rcutoff, const Cloud &yCloud,
                                             int typeI, int typeJ);

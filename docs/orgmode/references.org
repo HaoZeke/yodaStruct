@@ -1,0 +1,5 @@
+#+TITLE: References
+#+OPTIONS: toc:nil num:nil
+#+bibliography: ../source/references.bib
+
+#+print_bibliography:

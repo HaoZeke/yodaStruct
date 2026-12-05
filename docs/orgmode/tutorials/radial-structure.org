@@ -83,6 +83,4 @@ lua -e 'dofile("src/include/external/fennel/fennel.lua").dofile("ion_structure.f
 
 The Fennel example prints the same 1.00 anions per cation at 1.5 Å.
 
-* Bibliography
-
-#+print_bibliography:
+See the [[file:../references.org][References]] for publications.

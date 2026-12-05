@@ -42,6 +42,12 @@
 (fn hbonds [cloud opts]
   (impl.hbonds cloud opts))
 
+(fn directed-hbonds [cloud opts]
+  (impl.directed_hbonds cloud opts))
+
+(fn hbond-lifetime [opts]
+  (impl.hbond_lifetime opts))
+
 (fn density [cloud opts]
   (impl.density cloud opts))
 
@@ -67,6 +73,8 @@
  :chill chill
  :cages cages
  :hbonds hbonds
+ :directed-hbonds directed-hbonds
+ :hbond-lifetime hbond-lifetime
  :density density
  :site-table site-table
  :pairs pairs

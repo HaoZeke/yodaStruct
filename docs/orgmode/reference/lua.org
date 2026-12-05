@@ -41,6 +41,8 @@ local nl = dseams.core.neighListO(3.5, cloud, 2)
 - ~ion_environment~ :: classify ion hydration shells by ice flags.
 - ~shell_ring_census~ :: count rings that intersect a shell.
 - ~hbonds~ :: hydrogen-bond adjacency table.
+- ~directed_hbonds~ :: donor, hydrogen and acceptor IDs and geometry.
+- ~hbond_lifetime~ :: streaming lifetime accumulator.
 - ~density~ :: Cartesian number-density profile.
 - ~site_table~ :: parse a type-to-site mapping.
 - ~pairs~ :: mutual nearest cation-anion pairs.
@@ -434,6 +436,31 @@ uses ~opts.cutoff~ (default 3.5) and ~opts.type~ (default 1).
 
 Hands back a nested Lua table. Supplying neither ~path~ nor
 ~h_cloud~ is an error.
+
+* @@rst:``directed_hbonds(cloud, opts)``@@
+
+Read the cloud with ~all = true~. Required ~opts.donor_types~ and
+~opts.acceptor_types~ are integer arrays of heavy-atom species. The
+hydrogen species ~opts.h_type~ defaults to 2. ~cutoff~, ~dist~ and
+~angle~ default to 3.5 angstroms, 2.42 angstroms and 30 degrees.
+Setting ~exclude_same_mol = false~ permits intramolecular bonds.
+The result is an array of tables with persistent atom IDs ~donor~,
+~hydrogen~, ~acceptor~, distances ~d_DA~, ~d_AH~, and angle ~angle~.
+
+* @@rst:``hbond_lifetime(opts)``@@
+
+Creates a native streaming accumulator. The required options are
+~max_lag~ (saved frames; zero retains all lags) and ~dt~ (time
+between saved frames). ~origin_stride~ defaults to 1 and ~directed~
+defaults to true. The object is collected by Lua.
+
+- ~lifetime:push(edges)~ :: add an array of tables containing integer
+  ~donor~ and ~acceptor~ IDs. Pass an empty table for an empty frame.
+- ~lifetime:curve()~ :: return arrays ~lag_time~, ~intermittent~,
+  ~continuous~, and ~n_origins~ (eligible origin frames per lag).
+
+[[file:../tutorials/hydrogen-bonds.org][Measure hydrogen-bond geometry and lifetimes]]
+shows the trajectory loop and interpretation.
 
 * @@rst:``density(cloud[, opts])``@@
 
