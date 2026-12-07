@@ -1,0 +1,38 @@
+# yodaStruct (`dseams` Lua and Fennel library)
+
+> `yodaStruct` provides the Lua (`require("dseams")`) and Fennel (`(require :dseams)`) bindings for the d-SEAMS C++ engine (`seams-core`): all-atom and selected trajectory readers, CHILL and CHILL+ ice classification, topological cages, primitive rings, hydrogen bonds, radial distributions, Cartesian density profiles, mutual ion pairs, and mapped-site domains.
+
+Each page link below is on https://lua.dseams.info/. The compiled C++ registrations live under `dseams.core`, with ergonomic helpers in Lua and kebab-case wrappers in Fennel.
+
+## Getting started
+
+- [Overview](https://lua.dseams.info/index.html): Architecture and quick examples in Lua and Fennel.
+- [Quickstart](https://lua.dseams.info/quickstart.html): Read a trajectory and classify ice structures.
+- [Install](https://lua.dseams.info/howto/install.html): Building with Meson, LuaRocks, and Nix.
+
+## Tutorials
+
+- [Read and classify](https://lua.dseams.info/tutorials/read-and-classify.html): Load a LAMMPS dump and run CHILL+ classification.
+
+## How-to guides
+
+- [Embed Lua](https://lua.dseams.info/howto/embed-lua.html): Calling `dseams` from embedded Lua scripts.
+- [Fennel](https://lua.dseams.info/howto/fennel.html): Using the kebab-case Fennel wrapper.
+- [FAQ](https://lua.dseams.info/howto/faq.html): Common questions on Lua/Fennel workflows and compatibility.
+- [Troubleshooting](https://lua.dseams.info/howto/troubleshooting.html): Build, path, and runtime diagnostics.
+
+## Reference
+
+- [Lua API](https://lua.dseams.info/reference/lua.html): Module structure, option tables, and return types.
+- [Lua functions](https://lua.dseams.info/reference/lua-functions.html): Complete function reference for `dseams`.
+
+## Explanation
+
+- [Library, not CLI](https://lua.dseams.info/explanation/library-not-cli.html): Separation between `seams-core` CLI and `yodaStruct` library.
+- [Frontends](https://lua.dseams.info/explanation/frontends.html): How Lua, Fennel, Python, R, Julia, Rust, and Fortran bindings share `seams-core`.
+- [Citation](https://lua.dseams.info/explanation/citation.html): How to cite d-SEAMS.
+
+## Contributing
+
+- [Developer guide](https://lua.dseams.info/contributing/developer/index.html): Building, testing, and contributing to `yodaStruct`.
+- [Testing](https://lua.dseams.info/contributing/developer/testing.html): Running the Lua/Fennel and C++ test suites.
