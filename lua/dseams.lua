@@ -28,6 +28,12 @@ local function require_nonempty(path, cloud, selection)
   return cloud
 end
 
+local chemfiles_ext = {
+  pdb = true, gro = true, dcd = true, xtc = true, trr = true, tng = true,
+  cif = true, mmcif = true, mol2 = true, nc = true, sdf = true, pqr = true,
+  xsf = true, cube = true, mae = true, mmtf = true, rst7 = true,
+}
+
 -- No region. A shrinking slice is core.readLammpsTrjreduced.
 function dseams.read(path, o)
   o = opts(o)
@@ -36,13 +42,13 @@ function dseams.read(path, o)
   if ext == "xyz" then
     return require_nonempty(path, core.readXYZ(path))
   end
-  if ext == "con" then
+  if ext == "con" or ext == "convel" then
     if core.readCon == nil then
       error("readCon is not in this build (readcon-core missing)")
     end
     return require_nonempty(path, core.readCon(path, frame))
   end
-  if ext == "pdb" or ext == "gro" or ext == "dcd" then
+  if chemfiles_ext[ext] then
     if core.readChemfiles == nil then
       error("readChemfiles is not in this build (chemfiles missing)")
     end

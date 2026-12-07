@@ -27,7 +27,7 @@ date-released: "2026-12-05"
 # [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/yodaStruct"
-url: https://dseams.info
+url: https://lua.dseams.info
 authors:
   - family-names: Goswami
     given-names: Rohit

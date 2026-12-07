@@ -109,7 +109,7 @@ html_sidebars = {
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "dseams": ("https://docs.dseams.info", None),
-    "pydseams": ("https://d-seams.github.io/PydSEAMSlib/", None),
+    "pydseams": ("https://python.dseams.info/", None),
 }
 
 

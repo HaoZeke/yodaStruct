@@ -39,6 +39,27 @@
 (fn cages [cloud opts]
   (impl.cages cloud opts))
 
+(fn cages-by-signature [cloud spec opts]
+  (impl.cages_by_signature cloud spec opts))
+
+(fn fingerprint [rows opts]
+  (impl.fingerprint rows opts))
+
+(fn topology-library [rows label opts]
+  (impl.topology_library rows label opts))
+
+(fn classify-topology [rows library opts]
+  (impl.classify_topology rows library opts))
+
+(fn guest-occupancy [cloud cages guests opts]
+  (impl.guest_occupancy cloud cages guests opts))
+
+(fn ion-environment [cloud ice ions opts]
+  (impl.ion_environment cloud ice ions opts))
+
+(fn shell-ring-census [rings shell opts]
+  (impl.shell_ring_census rings shell opts))
+
 (fn hbonds [cloud opts]
   (impl.hbonds cloud opts))
 
@@ -75,6 +96,13 @@
  :chill-plus chill-plus
  :chill chill
  :cages cages
+ :cages-by-signature cages-by-signature
+ :fingerprint fingerprint
+ :topology-library topology-library
+ :classify-topology classify-topology
+ :guest-occupancy guest-occupancy
+ :ion-environment ion-environment
+ :shell-ring-census shell-ring-census
  :hbonds hbonds
  :directed-hbonds directed-hbonds
  :hbond-lifetime hbond-lifetime

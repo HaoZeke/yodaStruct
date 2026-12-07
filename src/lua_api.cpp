@@ -757,6 +757,21 @@ void registerHbondLifetime(sol::table m) {
         result["continuous"] = sol::as_table(continuous);
         result["n_origins"] = sol::as_table(origins);
         return result;
+      },
+      "fit",
+      [](sol::this_state ts, const traj::HbondLifetimeAccumulator &self,
+         sol::optional<double> t_start, sol::optional<double> t_end) {
+        sol::state_view lua(ts);
+        traj::DecayFitResult cFit{}, sFit{};
+        if (!self.fit(t_start.value_or(0.0), t_end.value_or(0.0), cFit, sFit)) {
+          throw std::runtime_error("could not fit hydrogen-bond lifetime curves");
+        }
+        sol::table result = lua.create_table(0, 4);
+        result["tau_c_int"] = cFit.tauIntegral;
+        result["tau_c_exp"] = cFit.tauExp;
+        result["tau_s_int"] = sFit.tauIntegral;
+        result["tau_s_exp"] = sFit.tauExp;
+        return result;
       });
   m.set_function("newHbondLifetime", [](lua_Integer lag, double dt,
                                        lua_Integer stride, bool directed) {
