@@ -24,6 +24,8 @@ assert(curve.lag_time[1] == 0.0 and curve.lag_time[2] == 0.5 and curve.lag_time[
 assert(curve.intermittent[1] == 1.0 and curve.intermittent[2] == 0.0 and curve.intermittent[3] == 1.0)
 assert(curve.continuous[1] == 1.0 and curve.continuous[2] == 0.0 and curve.continuous[3] == 0.0)
 assert(curve.n_origins[1] == 3 and curve.n_origins[2] == 2 and curve.n_origins[3] == 1)
+local fit = lifetime:fit()
+assert(fit.tau_c_int >= 0.0 and fit.tau_s_int >= 0.0)
 assert(not pcall(function() lifetime:push({{donor = 11}}) end))
 assert(not pcall(function() lifetime:push({{donor = 11.5, acceptor = 21}}) end))
 assert(not pcall(function() dseams.directed_hbonds(cloud, {

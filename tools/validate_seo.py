@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate SEO metadata on every generated Sphinx HTML page."""
+"""Validate SEO and plain-text index metadata on every generated Sphinx HTML page."""
 
 from __future__ import annotations
 
@@ -132,6 +132,10 @@ def validate(root: Path) -> None:
                 errors.append(f"{relative}: missing JSON-LD {schema_type}")
             elif DOI_URL not in json.dumps(matching):
                 errors.append(f"{relative}: {schema_type} does not cite {DOI_URL}")
+            elif schema_type == "SoftwareApplication" and not any(
+                node.get("softwareVersion") for node in matching
+            ):
+                errors.append(f"{relative}: SoftwareApplication missing softwareVersion")
 
         for anchor in parser.anchors:
             href = anchor.get("href", "")
@@ -155,6 +159,11 @@ def validate(root: Path) -> None:
         if not urls or any(not url.startswith(BASE_URL) for url in urls):
             errors.append("sitemap.xml has no URLs or URLs outside the canonical site")
 
+    for asset in ("llms.txt", "llms-full.txt"):
+        target = root / asset
+        if not target.is_file() or target.stat().st_size == 0:
+            errors.append(f"missing {asset}")
+
     robots_path = root / "robots.txt"
     if not robots_path.exists():
         errors.append("missing robots.txt")
@@ -162,6 +171,8 @@ def validate(root: Path) -> None:
         robots = robots_path.read_text(encoding="utf-8")
         if "User-agent: *" not in robots or "Allow: /" not in robots:
             errors.append("robots.txt must allow all crawlers")
+        if "Content-Signal:" not in robots:
+            errors.append("robots.txt must include Content-Signal directive")
         if f"Sitemap: {BASE_URL}sitemap.xml" not in robots:
             errors.append("robots.txt must name the custom-domain sitemap")
 

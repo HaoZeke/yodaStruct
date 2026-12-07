@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add SEO metadata to every generated Sphinx HTML page."""
+"""Add SEO and plain-text index metadata to every generated Sphinx HTML page."""
 
 from __future__ import annotations
 
@@ -18,6 +18,18 @@ SITE_DESCRIPTION = (
 )
 REPOSITORY = "https://github.com/d-SEAMS/yodaStruct"
 IMAGE_URL = "https://dseams.info/images/og-card.png"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def package_version() -> str:
+    meson = REPO_ROOT / "meson.build"
+    if meson.is_file():
+        match = re.search(
+            r"(?m)^\s*version\s*:\s*'([^']+)'", meson.read_text(encoding="utf-8")
+        )
+        if match:
+            return match.group(1)
+    return ""
 
 
 def attributes(tag: str) -> dict[str, str]:
@@ -47,21 +59,30 @@ def strip_existing_metadata(document: str) -> str:
         return match.group(0)
 
     def keep_link(match: re.Match[str]) -> str:
-        rel = attributes(match.group(0)).get("rel", "").lower().split()
-        return "" if "canonical" in rel else match.group(0)
+        attrs = attributes(match.group(0))
+        rel = attrs.get("rel", "").lower().split()
+        if "canonical" in rel:
+            return ""
+        if "alternate" in rel and attrs.get("title") == "LLMs Index":
+            return ""
+        return match.group(0)
 
     document = re.sub(r"<meta\b[^>]*>", keep_meta, document, flags=re.IGNORECASE)
     return re.sub(r"<link\b[^>]*>", keep_link, document, flags=re.IGNORECASE)
 
 
 def document_title(document: str, page: Path, root: Path) -> str:
-    match = re.search(r"<title\b[^>]*>(.*?)</title>", document, re.IGNORECASE | re.DOTALL)
+    match = re.search(
+        r"<title\b[^>]*>(.*?)</title>", document, re.IGNORECASE | re.DOTALL
+    )
     if not match:
         raise ValueError(f"{page.relative_to(root)} has no title element")
     return re.sub(r"<[^>]+>", "", html.unescape(match.group(1))).strip()
 
 
-def structured_data(canonical: str, title: str, description: str) -> dict[str, object]:
+def structured_data(
+    canonical: str, title: str, description: str, version: str
+) -> dict[str, object]:
     citation = {"@type": "ScholarlyArticle", "@id": DOI_URL}
     common = {
         "name": title,
@@ -71,29 +92,59 @@ def structured_data(canonical: str, title: str, description: str) -> dict[str, o
         "license": "https://spdx.org/licenses/MIT.html",
         "citation": citation,
     }
+    app_node: dict[str, object] = {
+        "@type": "SoftwareApplication",
+        **common,
+        "applicationCategory": "ScientificApplication",
+        "operatingSystem": "Linux, macOS",
+    }
+    code_node: dict[str, object] = {
+        "@type": "SoftwareSourceCode",
+        **common,
+        "programmingLanguage": ["Lua", "Fennel", "C++"],
+        "runtimePlatform": "Lua",
+    }
+    if version:
+        app_node["softwareVersion"] = version
+        code_node["version"] = version
     return {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "SoftwareApplication",
-                **common,
-                "applicationCategory": "ScientificApplication",
-                "operatingSystem": "Linux, macOS",
-            },
-            {
-                "@type": "SoftwareSourceCode",
-                **common,
-                "programmingLanguage": ["Lua", "Fennel", "C++"],
-                "runtimePlatform": "Lua",
-            },
-        ],
+        "@graph": [app_node, code_node],
     }
+
+
+def publish_llms(root: Path) -> None:
+    llms_src = REPO_ROOT / "llms.txt"
+    if not llms_src.is_file():
+        raise ValueError(f"missing {llms_src}")
+    llms_text = llms_src.read_text(encoding="utf-8")
+    (root / "llms.txt").write_text(llms_text, encoding="utf-8")
+
+    sections = [llms_text.strip()]
+    readme = REPO_ROOT / "README.md"
+    if readme.is_file():
+        sections.append(
+            "<!-- source: README.md -->\n\n"
+            + readme.read_text(encoding="utf-8").strip()
+        )
+    docs_src = REPO_ROOT / "docs" / "source"
+    if docs_src.is_dir():
+        for page in sorted(docs_src.rglob("*.rst")):
+            rel = page.relative_to(REPO_ROOT).as_posix()
+            sections.append(
+                f"<!-- source: {rel} -->\n\n"
+                + page.read_text(encoding="utf-8").strip()
+            )
+    (root / "llms-full.txt").write_text(
+        "\n\n---\n\n".join(sections) + "\n", encoding="utf-8"
+    )
 
 
 def enhance(root: Path) -> None:
     pages = sorted(root.rglob("*.html"))
     if not pages:
         raise ValueError(f"no HTML pages found under {root}")
+    version = package_version()
 
     for page in pages:
         document = page.read_text(encoding="utf-8")
@@ -112,17 +163,18 @@ def enhance(root: Path) -> None:
         metadata = f"""
 <meta name="description" content="{escaped_description}">
 <link rel="canonical" href="{escaped_url}">
+<link rel="alternate" type="text/plain" title="LLMs Index" href="{BASE_URL}llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{html.escape(SITE_TITLE, quote=True)}">
 <meta property="og:title" content="{escaped_title}">
 <meta property="og:description" content="{escaped_description}">
 <meta property="og:url" content="{escaped_url}">
 <meta property="og:image" content="{IMAGE_URL}">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{escaped_title}">
 <meta name="twitter:description" content="{escaped_description}">
 <meta name="twitter:image" content="{IMAGE_URL}">
-<script type="application/ld+json">{json.dumps(structured_data(canonical, title, description), separators=(",", ":"))}</script>
+<script type="application/ld+json">{json.dumps(structured_data(canonical, title, description, version), separators=(",", ":"))}</script>
 """
         document, count = re.subn(
             r"(</title>)",
@@ -136,9 +188,17 @@ def enhance(root: Path) -> None:
         page.write_text(document, encoding="utf-8")
 
     (root / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}sitemap.xml\n",
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "\n"
+        f"Sitemap: {BASE_URL}sitemap.xml\n"
+        "\n"
+        f"# Markdown index: {BASE_URL}llms.txt\n"
+        f"# Full documentation: {BASE_URL}llms-full.txt\n",
         encoding="utf-8",
     )
+    publish_llms(root)
 
 
 def main() -> int:
