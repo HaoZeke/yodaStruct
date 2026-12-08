@@ -128,16 +128,13 @@ def _write_llms_full(app, exception):
         return
     repo_root = Path(__file__).resolve().parents[2]
     sections = []
-    for rel in ("llms.txt", "README.md"):
-        src = repo_root / rel
-        if src.is_file():
-            sections.append(
-                f"<!-- source: {rel} -->\n\n{src.read_text(encoding='utf-8').strip()}"
-            )
-    srcdir = Path(app.srcdir).resolve()
-    for page in sorted(
-        p for p in srcdir.rglob("*") if p.is_file() and p.suffix in {".rst", ".md"}
-    ):
+    llms_src = repo_root / "llms.txt"
+    if llms_src.is_file():
+        sections.append(
+            f"<!-- source: llms.txt -->\n\n{llms_src.read_text(encoding='utf-8').strip()}"
+        )
+    org_root = repo_root / "docs" / "orgmode"
+    for page in sorted(org_root.rglob("*.org")):
         rel = page.relative_to(repo_root).as_posix()
         sections.append(
             f"<!-- source: {rel} -->\n\n{page.read_text(encoding='utf-8').strip()}"

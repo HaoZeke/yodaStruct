@@ -4,5 +4,6 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 Sitemap: https://lua.dseams.info/sitemap.xml
 
-# Markdown index: https://lua.dseams.info/llms.txt
-# Full documentation: https://lua.dseams.info/llms-full.txt
+# Machine-readable documentation indices:
+#   https://lua.dseams.info/llms.txt
+#   https://lua.dseams.info/llms-full.txt
