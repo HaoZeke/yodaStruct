@@ -1,15 +1,17 @@
 {
+  "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "yodaStruct",
-  "description": "Header-only C++ core geometry, trajectory I/O, hydrogen-bond network, and ring-analysis data structures for the d-SEAMS ecosystem.",
+  "description": "Lua (require(\"dseams\")) and Fennel ((require :dseams)) bindings for the d-SEAMS C++ molecular structure analysis engine (seams-core).",
   "folders": [
-    "docs",
-    "src",
-    "include"
+    "docs/orgmode",
+    "lua",
+    "src"
   ],
   "excludeFolders": [
     ".git",
     ".pixi",
     "build",
+    "docs/source",
     "subprojects",
     "tests"
   ],
@@ -17,7 +19,7 @@
     "pixi.lock"
   ],
   "rules": [
-    "Use documented public C++ headers in src/include/internal and yodaStruct namespaces.",
-    "Build and test through Meson/Pixi targets rather than ad-hoc compiler flags."
+    "Documentation sources are Org-mode files under docs/orgmode/.",
+    "Use the Lua (require(\"dseams\")) and Fennel ((require :dseams)) public APIs."
   ]
 }
