@@ -1,0 +1,23 @@
+{
+  "projectTitle": "yodaStruct",
+  "description": "Header-only C++ core geometry, trajectory I/O, hydrogen-bond network, and ring-analysis data structures for the d-SEAMS ecosystem.",
+  "folders": [
+    "docs",
+    "src",
+    "include"
+  ],
+  "excludeFolders": [
+    ".git",
+    ".pixi",
+    "build",
+    "subprojects",
+    "tests"
+  ],
+  "excludeFiles": [
+    "pixi.lock"
+  ],
+  "rules": [
+    "Use documented public C++ headers in src/include/internal and yodaStruct namespaces.",
+    "Build and test through Meson/Pixi targets rather than ad-hoc compiler flags."
+  ]
+}
