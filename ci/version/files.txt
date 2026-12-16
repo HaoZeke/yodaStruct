@@ -4,6 +4,7 @@ nix/package.nix
 flake.nix
 subprojects/seams-core.wrap
 CITATION.cff
+codemeta.json
 towncrier.toml
 rockspec
 docs/source/Doxyfile
