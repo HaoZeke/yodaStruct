@@ -10,6 +10,16 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.3] - 2026-12-17
+
+### Added
+
+- Expose `site::guestOccupancyBoth` and `site::shellRings` occupancy bindings in Lua (`lua/dseams.lua`, `src/lua_api.cpp`), verified against `seams-core` v2.18.3.
+
+### Changed
+
+- Pin `seams-core` wrap and Nix flake input to `v2.18.3`.
+
 ## [2.18.2] - 2026-12-17
 
 
