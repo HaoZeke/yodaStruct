@@ -23,8 +23,8 @@ let
   linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
     repo = "linkcell";
-    rev = "340a8dd27541aacce452ce89984beb7d07508bd6";
-    hash = "sha256-dAFzD/MhklG802Qn74zov4P+OOfx6+10pV2WeHjA61E=";
+    rev = "v0.8.6";
+    hash = "sha256-n1PfQW/IyH3YmoIkevhFicVlLxMHIlb1PguflLt75dI=";
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
@@ -107,8 +107,6 @@ stdenv.mkDerivation {
     cp -R ${linkcellSrc} subprojects/linkcell
     chmod -R u+w subprojects/linkcell
     cp ${seams-core-src}/subprojects/linkcell.wrap subprojects/linkcell.wrap
-    patch -d subprojects/linkcell -p1 \
-      < subprojects/seams-core/subprojects/packagefiles/linkcell-omp-test.patch
   '';
 
   doCheck = true;
