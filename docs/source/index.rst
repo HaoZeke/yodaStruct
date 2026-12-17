@@ -6,18 +6,7 @@ dseams
 .. raw:: html
 
    <p class="dseams-hero">
-     <img class="dseams-hero-logo dseams-hero-logo--light"
-          src="_static/logo/dseams-logo-light.png"
-          alt="dseams"
-          width="320"
-          height="320"
-          loading="eager" />
-     <img class="dseams-hero-logo dseams-hero-logo--dark"
-          src="_static/logo/dseams-logo-dark.png"
-          alt="dseams"
-          width="320"
-          height="320"
-          loading="eager" />
+     <img src="_static/dseams/dseams-logo.png" alt="" width="128" height="128" />
    </p>
 
 Lua and Fennel library for the d-SEAMS C++ engine.
@@ -60,8 +49,8 @@ Python is `pydseams <https://github.com/d-SEAMS/PydSEAMSlib>`_.
 .. code:: lua
 
     local dseams = require("dseams")
-    local cloud = dseams.read("water.lammpstrj")
-    print(dseams.chill_plus(cloud, {cutoff = 3.5}))
+    local cloud = dseams.read("input/traj/exampleTraj.lammpstrj", {type = 2})
+    print(dseams.chill_plus(cloud, {cutoff = 3.5, type = 2}))
 
 ``dseams.core`` is the compiled registrations (``dseams_core.so``).
 Helpers stay in Lua. ``require("yoda")`` still resolves to ``dseams``.
@@ -123,7 +112,6 @@ This documentation follows the `Diataxis <https://diataxis.fr/>`_ framework.
    :caption: Tutorials
 
    tutorials/index
-   tutorials/read-and-classify
 
 .. toctree::
    :maxdepth: 2
@@ -144,14 +132,19 @@ This documentation follows the `Diataxis <https://diataxis.fr/>`_ framework.
    explanation/library-not-cli
    explanation/frontends
    explanation/citation
+   references
 
 .. toctree::
    :maxdepth: 2
    :caption: Reference
 
    reference/index
-   reference/lua
-   reference/lua-functions
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Contributing
+
+   contributing/developer/index
 
 The compiled-registration appendix is `Compiled registrations <reference/lua-functions.rst>`_,
 from Doxygen of ``lua_api.hpp``.
@@ -178,14 +171,8 @@ MIT. Cite the `2020 JCIM paper <https://doi.org/10.1021/acs.jcim.0c00031>`_
 and the ``CITATION.cff`` in this tree. See
 `How to cite <explanation/citation.rst>`_.
 
-#+begin\_export rst
 Indices and tables
-``================``
+------------------
 
-:ref:\`genindex\`
------------------
-
-:ref:\`search\`
----------------
-
-#+end\_export
+* :ref:`genindex`
+* :ref:`search`

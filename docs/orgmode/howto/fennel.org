@@ -26,8 +26,8 @@ nix develop
 
 The vendored compiler lives at
 ~src/include/external/fennel/fennel.lua~. A meson install puts a
-copy at ~$prefix/share/luadseams/fennel.lua~. Invoke it as a Lua
-script. It already puts ~fennel~ on ~package.loaded~.
+copy at ~$prefix/share/luadseams/fennel.lua~. Load it with
+~dofile~, then use ~fennel.dofile~ to run a Fennel source file.
 
 * ~(require :dseams)~
 
@@ -44,15 +44,16 @@ The library example lives at ~example_lua/library/chill.fnl~:
 Run it from the repository root:
 
 #+begin_src bash
-lua src/include/external/fennel/fennel.lua example_lua/library/chill.fnl
+lua -e 'local fennel = dofile("src/include/external/fennel/fennel.lua"); fennel.dofile("example_lua/library/chill.fnl")'
 #+end_src
 
 Fennel ~require~ falls through to Lua ~package.path~, so
 ~(require :dseams)~ returns the same table as ~require("dseams")~:
-~read~, ~neighbors~, ~neighbors_pair~, ~cn~, ~rdf~, ~running_cn~,
-~knn~, ~chill_plus~, ~chill~, ~cages~, ~hbonds~, ~density~,
-~site_table~, ~pairs~, ~domain~, and ~.core~. Public Lua names use
-underscores.
+~read~, ~has_chemfiles~, ~has_readcon~, ~neighbors~,
+~neighbors_pair~, ~cn~, ~rdf~, ~running_cn~, ~knn~, ~chill_plus~,
+~chill~, ~cages~, ~hbonds~, ~directed_hbonds~, ~hbond_lifetime~,
+~voronoi~, ~density~, ~site_table~, ~pairs~,
+~domain~, and ~.core~. Public Lua names use underscores.
 
 Scripts that mention ~readFrameOnlyOne~, ~functionScript~, or
 ~trajectory~ as a global expect the 2020 driver. Rewrite them to
@@ -62,13 +63,14 @@ shape.
 * ~lua/dseams.fnl~
 
 ~lua/dseams.fnl~ wraps that table with kebab-case names such as
-~neighbors-pair~, ~running-cn~, ~chill-plus~, and ~site-table~; it
+~neighbors-pair~, ~running-cn~, ~chill-plus~, ~directed-hbonds~,
+~hbond-lifetime~, and ~site-table~; it
 re-exports ~.core~. Load it with ~fennel.dofile~ under a name that is
 not ~dseams~, so the inner ~(require :dseams)~ still hits the Lua
 module:
 
 #+begin_src fennel
-(local fennel (require :fennel))
+(local fennel (dofile "src/include/external/fennel/fennel.lua"))
 (local dseams (fennel.dofile "lua/dseams.fnl"))
 (local cloud (dseams.read "input/traj/exampleTraj.lammpstrj" {:type 2}))
 (print (dseams.chill-plus cloud {:cutoff 3.5 :type 2}))

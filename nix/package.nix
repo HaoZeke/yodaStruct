@@ -8,25 +8,67 @@
   blas,
   lapack,
   libhwy,
+  cargo,
+  rustc,
+  fetchFromGitHub,
+  rustPlatform,
+  runCommand,
+  symlinkJoin,
   lua5_4,
   llvmPackages,
   seams-core-src,
 }:
 
+let
+  linkcellSrc = fetchFromGitHub {
+    owner = "d-SEAMS";
+    repo = "linkcell";
+    rev = "v0.8.6";
+    hash = "sha256-n1PfQW/IyH3YmoIkevhFicVlLxMHIlb1PguflLt75dI=";
+  };
+  linkcellCargoVendor = rustPlatform.fetchCargoVendor {
+    src = linkcellSrc;
+    hash = "sha256-XwFqoj5n6BskNXYMQQC+61zBxWRq4KhX3LA/R5b5hBo=";
+  };
+  libompPrefix = symlinkJoin {
+    name = "yodastruct-libomp";
+    paths = [
+      (lib.getDev llvmPackages.openmp)
+      (lib.getLib llvmPackages.openmp)
+    ];
+  };
+  cargoHome = runCommand "yodastruct-cargo-home" { } ''
+    mkdir -p "$out"
+    cat > "$out/config.toml" <<EOF
+    [source.vendored-source-registry-0]
+    directory = "${linkcellCargoVendor}/source-registry-0"
+
+    [source.crates-io]
+    replace-with = "vendored-source-registry-0"
+    EOF
+  '';
+in
 stdenv.mkDerivation {
   pname = "dseams";
-  version = "2.9.1";
+  # [[[cog
+  # import dseams_version as v
+  # cog.outl('  version = "%s";' % v.VERSION)
+  # ]]]
+  version = "2.18.4";
+  # [[[end]]]
 
   src = lib.fileset.toSource {
     root = ./..;
     fileset = lib.fileset.unions [
       ../meson.build
+      ../meson_options.txt
       ../src
       ../lua
       ../example_lua
       ../input
       ../templates
       ../lua_inputs
+      ../tools/relocate-linkcell.sh
     ];
   };
 
@@ -35,6 +77,8 @@ stdenv.mkDerivation {
     ninja
     pkg-config
     lua5_4
+    cargo
+    rustc
   ];
 
   buildInputs = [
@@ -50,13 +94,19 @@ stdenv.mkDerivation {
 
   preConfigure = ''
     export DSEAMS_SOURCE_DIR="$PWD"
+    export CARGO_HOME=${cargoHome}
+    export CARGO_NET_OFFLINE=true
+  '' + lib.optionalString stdenv.hostPlatform.isDarwin ''
+    export LIBOMP_PREFIX=${libompPrefix}
   '';
 
   postPatch = ''
     mkdir -p subprojects
     cp -r ${seams-core-src} subprojects/seams-core
     chmod -R u+w subprojects/seams-core
-    rm -rf subprojects/seams-core/subprojects
+    cp -R ${linkcellSrc} subprojects/linkcell
+    chmod -R u+w subprojects/linkcell
+    cp ${seams-core-src}/subprojects/linkcell.wrap subprojects/linkcell.wrap
   '';
 
   doCheck = true;
@@ -86,7 +136,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "d-SEAMS Lua and Fennel library (require(\"dseams\"))";
+    description = "Lua and Fennel front end for d-SEAMS: LAMMPS, XYZ, optional .con (readcon-core) and PDB/GRO/DCD (chemfiles) reads; neighbour lists, rings, cages, CHILL and CHILL+, Steinhardt Ql, RDF, coordination numbers, density, hydrogen bonds, topology fingerprints, and site domains";
     homepage = "https://github.com/d-SEAMS/yodaStruct";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux ++ lib.platforms.darwin;

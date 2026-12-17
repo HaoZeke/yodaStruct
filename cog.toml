@@ -1,0 +1,42 @@
+# Cocogitto release driver. Towncrier owns CHANGELOG.md.
+# cog bump --auto runs three hooks, then commits and tags:
+#   meson rewrite writes the project() version in meson.build
+#   cogapp copies that version into ci/version/files.txt
+#   YODA_RELEASE_DATE=$(date +%F) on that command sets date-released
+#   towncrier writes CHANGELOG.md
+# The tag push starts the LuaRocks rockspec upload.
+
+from_latest_tag = true
+ignore_merge_commits = true
+disable_changelog = true
+disable_bump_commit = false
+tag_prefix = "v"
+branch_whitelist = ["main", "master"]
+
+pre_bump_hooks = [
+    "meson rewrite kwargs set project / version {{version}}",
+    "YODA_RELEASE_DATE=$(date +%F) python3 -m cogapp -I ci/version -r @ci/version/files.txt",
+    "towncrier build --yes --version {{version}}",
+]
+
+post_bump_hooks = [
+    "git --no-pager show --stat HEAD",
+    "echo \"Tagged v{{version}}. Push this commit and tag to publish its rockspec on LuaRocks.\"",
+]
+
+[commit_types]
+feat = { changelog_title = "Features" }
+fix = { changelog_title = "Bug Fixes" }
+perf = { changelog_title = "Performance" }
+refactor = { changelog_title = "Refactoring" }
+docs = { changelog_title = "Documentation" }
+test = { changelog_title = "Tests" }
+build = { changelog_title = "Build System" }
+ci = { changelog_title = "CI" }
+chore = { changelog_title = "Miscellaneous" }
+style = { changelog_title = "Style" }
+revert = { changelog_title = "Reverts" }
+
+[changelog]
+path = "CHANGELOG.md"
+authors = [{ username = "HaoZeke", signature = "Rohit Goswami" }]

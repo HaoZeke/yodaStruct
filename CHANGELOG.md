@@ -10,6 +10,117 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.4] - 2026-12-17
+
+
+### Changed
+
+- Pin `seams-core` v2.18.4 (with optional `rgsafemath` v0.6.0 backend and `linkcell` v0.8.6), refresh the Nix `linkcell` vendor hash, and guard optional `linkcell-*.patch` copying in CI.
+
+
+## [2.18.3] - 2026-12-17
+
+### Added
+
+- Expose `site::guestOccupancyBoth` and `site::shellRings` occupancy bindings in Lua (`lua/dseams.lua`, `src/lua_api.cpp`), verified against `seams-core` v2.18.3.
+
+### Changed
+
+- Pin `seams-core` wrap and Nix flake input to `v2.18.3`.
+
+## [2.18.2] - 2026-12-17
+
+
+### Changed
+
+- Pin `seams-core` v2.18.2 (optional `rgsafemath` v0.5.3 compensated/Ozaki-II/reproducible backend, `linkcell` v0.8.6, and upstream structure-reader guards) and harmonize TurtleTech repository standards.
+
+
+## [2.16.4] - 2026-12-08
+
+### Changed
+
+- Added `context7.json`, `robots.txt` Content-Signal, and synchronized `seams-core` lockstep to `v2.16.4`.
+
+
+## [2.16.3] - 2026-12-05
+
+### Added
+
+- Expose certified periodic Voronoi volumes, surface areas, image-resolved faces
+  and vertices through the native Lua and Fennel interfaces.
+- Expose directed hydrogen-bond geometry with persistent atom IDs and
+  native streaming lifetime curves in Lua and Fennel.
+
+
+## [2.16.2] - 2026-12-05
+
+### Changed
+
+- Build the Lua and Fennel bindings against the d-SEAMS 2.16.2 engine.
+
+
+## [2.16.1] - 2026-12-03
+
+
+### Added
+
+- Show how to count unique hydrogen-bonded water pairs from the Lua adjacency table.
+- Teach radial distributions, running coordination, and number density in Lua and Fennel.
+
+### Fixed
+
+- State the minimum-image convention and the slab-density units in the Lua and Fennel tutorial.
+
+
+## [2.16.0] - 2026-12-02
+
+### Changed
+
+- Build the Lua and Fennel module with the matching d-SEAMS engine and its periodic Voronoi implementation.
+
+
+## [2.15.0] - 2026-11-30
+
+### Changed
+
+- Build the Lua and Fennel module with seams-core 2.15.0.
+
+### Fixed
+
+- Load the bundled Linkcell library from staged macOS installs and LuaRocks trees.
+
+
+## [2.14.2] - 2026-11-24
+
+### Added
+
+- `dseams.has_chemfiles` and `dseams.has_readcon` report whether this build can read PDB, GRO, and DCD files through chemfiles and `.con` files through readcon-core.
+- `dseams.read` reads `input/readers/water.dcd`, a two-atom trajectory written by chemfiles.
+- `luarocks make rockspec` builds `dseams_core` for the Lua version LuaRocks installs for, installs `dseams`, `yoda`, and their Fennel sources where `require` finds them, and pulls in `fennel >= 1.5.3, < 2.0`.
+
+### Changed
+
+- CHANGELOG.md follows Keep a Changelog. Unreleased notes are
+  changelog.d fragments assembled by towncrier.
+- Engine wrap and flake lock follow seams-core 67628524 (v2.10.0 plus ice XXI).
+- Engine wrap follows seams-core 91235ec1 (CHILL+ device-safe target loops).
+- Engine wrap follows seams-core bdc9b74 (RDF MIC-once and ice XXI fingerprint).
+- Engine wrap follows seams-core eb1a4985 (j815 leftover batch).
+- Engine wrap follows seams-core fa1c8a73 (audit UB and IRA residual).
+- The Lua and Fennel package builds against seams-core 2.14.2 and includes Linkcell 0.6.0 in the native build.
+
+### Fixed
+
+- The Nix flake uses Nixpkgs 26.05 on Intel macOS.
+- `dseams.has_chemfiles` and `dseams.has_readcon` follow the macros on the linked seams-core, including a readcon-core wrap when no system library is installed.
+
+
+## 2.10.0 (2026-09-06)
+
+- Engine pinned at seams-core v2.10.0: F4 and Zeron q12, water-type CHILL, incomplete cages, TUM offload.
+
+
 ## 2.9.1 (2026-09-02)
 
 - Engine pinned at seams-core v2.9.2: threaded cell-list neighbour lists.

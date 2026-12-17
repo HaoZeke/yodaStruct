@@ -16,26 +16,43 @@
         "type": "github"
       }
     },
+    "nixpkgsIntelDarwin": {
+      "locked": {
+        "lastModified": 1795387764,
+        "narHash": "sha256-c2VS34FJxgjfNbfKgh837LzPzx9S2FXTez+Th1iKDZ8=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f0b41a99f28c34ffeaff61d4b419afff0516a923",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.05-darwin",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
+        "nixpkgsIntelDarwin": "nixpkgsIntelDarwin",
         "seams-core": "seams-core"
       }
     },
     "seams-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1788400538,
-        "narHash": "sha256-BvQOet+dlXC8un8A5sPnAIP2wkUpZSFQ25U9d9/86P8=",
+        "lastModified": 1797513549,
+        "narHash": "sha256-cRHvopwQw/p1L8C5VJwGlvLDhId2YTv8wQlR7H03SC0=",
         "owner": "d-SEAMS",
         "repo": "seams-core",
-        "rev": "d1983d537dacad4a776e6fcaead5fee752f3cc1d",
+        "rev": "e4b57abea5f58de2cc1b76062717d909f9c5d666",
         "type": "github"
       },
       "original": {
         "owner": "d-SEAMS",
+        "ref": "v2.18.4",
         "repo": "seams-core",
-        "rev": "d1983d537dacad4a776e6fcaead5fee752f3cc1d",
         "type": "github"
       }
     }

@@ -80,6 +80,7 @@ How do I read a LAMMPS dump?
 
 .. code:: lua
 
+    local dseams = require("dseams")
     local cloud = dseams.read("input/traj/exampleTraj.lammpstrj", {type = 2})
 
 Pass the oxygen type. On the shipped dump that type is 2.
@@ -118,9 +119,9 @@ shipped example.
 readCon / readChemfiles is not in this build
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Those binds exist only when seams-core was compiled with
-``SEAMS_HAS_READCON`` or ``SEAMS_HAS_CHEMFILES``. LAMMPS dumps and
-``.xyz`` do not need them.
+``dseams.has_readcon()`` and ``dseams.has_chemfiles()`` are false
+unless this build found readcon-core or chemfiles. LAMMPS dumps
+and ``.xyz`` do not need them.
 
 Fennel loads dseams.fnl as itself
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

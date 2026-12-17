@@ -1,28 +1,108 @@
 name: Docs
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build-docs:
+    # gh-pages publish pushes with the workflow token.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: Install Doxygen
-        run: sudo apt-get update && sudo apt-get install -y doxygen
+      - name: Install Doxygen and Emacs
+        run: sudo apt-get update && sudo apt-get install -y doxygen emacs-nox
+      - name: Check generated RST matches Org
+        run: |
+          (cd docs && emacs --batch --load export.el)
+          git diff --exit-code -- docs/source
       - name: Install Sphinx (Shibuya, sphinx-design, mermaid, Breathe)
         run: pip install -r docs/requirements.txt
       - name: Build HTML from Doxygen XML and RST
-        run: sphinx-build -b html docs/source docs/build
+        run: sphinx-build -W -b html docs/source docs/build
+      - name: Add SEO metadata
+        run: python3 tools/seo.py docs/build
+      - name: Validate SEO metadata on every page
+        run: python3 tools/validate_seo.py docs/build
+      - name: Record the documentation revision
+        run: printf '%s\n' "$GITHUB_SHA" > docs/build/build-revision.txt
+      # Links between pages are checked as files in the build; links out
+      # are fetched with retries.
+      - name: Check links in the built site
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          fail: true
+          args: >-
+            --no-progress
+            --root-dir ${{ github.workspace }}/docs/build
+            --index-files index.html
+            --max-retries 3
+            --timeout 30
+            --accept 200,202,206,429
+            --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
+            --remap "^https://github.com/d-SEAMS/yodaStruct/blob/${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}/docs/source/ file://${{ github.workspace }}/docs/source/"
+            --exclude "^https://lua\.dseams\.info"
+            --exclude "_static/"
+            "docs/build/**/*.html" README.md
+          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Deploy to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./docs/build
+          cname: lua.dseams.info
+
+  # The site as readers get it: every published page is a lychee input,
+  # so relative links resolve against the page they are on.
+  live-links:
+    needs: build-docs
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # .lycheeignore is read from the working directory, which is main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+      - name: Wait for this revision on Pages
+        timeout-minutes: 15
+        run: |
+          revision_url="https://lua.dseams.info/build-revision.txt?rev=${GITHUB_SHA}"
+          until live_revision=$(curl --fail --silent --max-time 10 "$revision_url") &&
+                test "$live_revision" = "$GITHUB_SHA"; do
+            sleep 10
+          done
+      - name: Page list
+        run: |
+          test "$(cat site/build-revision.txt)" = "$GITHUB_SHA"
+          (cd site && find . -name '*.html' -not -path './_static/*' | sed 's#^\./#https://lua.dseams.info/#') > pages.txt
+          wc -l pages.txt
+      - name: Lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          fail: true
+          args: >-
+            --no-progress
+            --max-retries 3
+            --timeout 30
+            --accept 200,202,206,429
+            --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
+            --remap "https://github.com/d-SEAMS/yodaStruct/(blob|tree)/main file://${{ github.workspace }}"
+            --files-from pages.txt
+          token: ${{ secrets.GITHUB_TOKEN }}

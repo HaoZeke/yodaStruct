@@ -4,6 +4,14 @@
 local core = require("dseams_core")
 local dseams = {core = core}
 
+function dseams.has_chemfiles()
+  return core.has_chemfiles() == true
+end
+
+function dseams.has_readcon()
+  return core.has_readcon() == true
+end
+
 local function suffix(path)
   return (path:match("%.([^%./]+)$") or ""):lower()
 end
@@ -20,6 +28,12 @@ local function require_nonempty(path, cloud, selection)
   return cloud
 end
 
+local chemfiles_ext = {
+  pdb = true, gro = true, dcd = true, xtc = true, trr = true, tng = true,
+  cif = true, mmcif = true, mol2 = true, nc = true, sdf = true, pqr = true,
+  xsf = true, cube = true, mae = true, mmtf = true, rst7 = true,
+}
+
 -- No region. A shrinking slice is core.readLammpsTrjreduced.
 function dseams.read(path, o)
   o = opts(o)
@@ -28,13 +42,13 @@ function dseams.read(path, o)
   if ext == "xyz" then
     return require_nonempty(path, core.readXYZ(path))
   end
-  if ext == "con" then
+  if ext == "con" or ext == "convel" then
     if core.readCon == nil then
       error("readCon is not in this build (readcon-core missing)")
     end
     return require_nonempty(path, core.readCon(path, frame))
   end
-  if ext == "pdb" or ext == "gro" or ext == "dcd" then
+  if chemfiles_ext[ext] then
     if core.readChemfiles == nil then
       error("readChemfiles is not in this build (chemfiles missing)")
     end
@@ -182,6 +196,13 @@ function dseams.guest_occupancy(cloud, cages, guests, o)
   return core.guestOccupancy(cloud, cages, guests, o.radius or 4.0)
 end
 
+-- Radius and inside occupancy on the same cages. faces[c] is the rings of
+-- cage c as vertex index lists. Returns {radius=, inside=}.
+function dseams.guest_occupancy_both(cloud, cages, faces, guests, o)
+  o = opts(o)
+  return core.guestOccupancyBoth(cloud, cages, faces, guests, o.radius or 4.0)
+end
+
 -- Ions read against a per-atom ice flag list: o.type is the water type
 -- (default 1), o.cutoff the first shell radius (default 3.5).
 function dseams.ion_environment(cloud, ice, ions, o)
@@ -197,6 +218,12 @@ function dseams.shell_ring_census(rings, shell, o)
   return core.shellRingCensus(rings, shell, o.max_ring or 7)
 end
 
+-- Census, capped and broken rings for one ion: {census=, capped=, broken=}.
+function dseams.shell_rings(rings, nlist, ion, shell, o)
+  o = opts(o)
+  return core.shellRings(rings, nlist, ion, shell, o.max_ring or 7)
+end
+
 function dseams.hbonds(cloud, o)
   o = opts(o)
   local nl = dseams.neighbors(cloud, o)
@@ -209,6 +236,33 @@ function dseams.hbonds(cloud, o)
   end
   return core.getHbondNetwork(o.path, cloud, nl, o.frame or 1,
                               o.h_type or 1, o.dist, o.angle)
+end
+
+-- Independent donor and acceptor sets on a cloud containing all atoms.
+function dseams.directed_hbonds(cloud, o)
+  o = opts(o)
+  assert(type(o.donor_types) == "table", "directed_hbonds needs donor_types")
+  assert(type(o.acceptor_types) == "table", "directed_hbonds needs acceptor_types")
+  return core.directedHydrogenBonds(cloud, o.donor_types, o.acceptor_types,
+    o.h_type or 2, o.cutoff or 3.5, o.dist or 2.42, o.angle or 30.0,
+    o.exclude_same_mol ~= false)
+end
+
+-- max_lag and origin_stride are saved-frame counts; dt is frame spacing.
+function dseams.hbond_lifetime(o)
+  o = opts(o)
+  local lag = math.tointeger(o.max_lag)
+  local stride = math.tointeger(o.origin_stride or 1)
+  assert(lag and lag >= 0, "max_lag must be a nonnegative integer")
+  assert(stride and stride >= 1, "origin_stride must be a positive integer")
+  assert(type(o.dt) == "number", "hbond_lifetime needs dt")
+  return core.newHbondLifetime(lag, o.dt, stride, o.directed ~= false)
+end
+
+-- Certified periodic geometry; seed_radius=0 estimates from the site density.
+function dseams.voronoi(cloud, o)
+  o = opts(o)
+  return core.voronoiGeometry(cloud, o.seed_radius or 0)
 end
 
 local axis_indices = {x = 0, y = 1, z = 2}

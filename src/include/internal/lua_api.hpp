@@ -62,13 +62,19 @@ Cloud readLammpsTrjreduced(std::string filename, int targetFrame, int typeI,
 /** XYZ coordinates, whole file. */
 Cloud readXYZ(const std::string &filename);
 
-#ifdef SEAMS_HAS_CHEMFILES
+/** True when this module was built with chemfiles (PDB, GRO, DCD). */
+bool has_chemfiles();
+
+/** True when this module was built with readcon-core (`.con`). */
+bool has_readcon();
+
+#if defined(SEAMS_HAS_CHEMFILES) && !defined(DSEAMS_DISABLE_CHEMFILES)
 /** One chemfiles frame. `typeFilter` -1 keeps every type. */
 Cloud readChemfiles(std::string filename, int targetFrame,
                     sol::optional<int> typeFilter);
 #endif
 
-#ifdef SEAMS_HAS_READCON
+#if defined(SEAMS_HAS_READCON) && !defined(DSEAMS_DISABLE_READCON)
 /** One readcon `.con` frame. */
 Cloud readCon(std::string filename, int targetFrame);
 #endif
@@ -121,6 +127,13 @@ getHbondNetwork(std::string filename, Cloud &yCloud,
 std::vector<std::vector<int>> getHbondNetworkFromClouds(
     Cloud &yCloud, Cloud &hCloud, std::vector<std::vector<int>> nList,
     sol::optional<double> dist, sol::optional<double> angle);
+
+/** Directed donor, hydrogen and acceptor atom IDs and minimum-image geometry. */
+sol::table directedHydrogenBonds(sol::this_state ts, const Cloud &cloud,
+                                 std::vector<int> donors,
+                                 std::vector<int> acceptors, int hydrogen,
+                                 double cutoff, double dist, double angle,
+                                 bool excludeSameMol);
 
 /** I-J neighbour list. Like-type reuses neighListO. */
 std::vector<std::vector<int>> neighListPair(double rcutoff, const Cloud &yCloud,
@@ -237,6 +250,10 @@ sol::table steinhardtQlVoronoi(sol::this_state ts, const Cloud &yCloud,
 /** Per-atom `{neighbours = neighbours, weights = weights, certified = certified}`. */
 sol::table voronoiFacetWeights(sol::this_state ts, const Cloud &yCloud,
                                double candidateCutoff);
+
+/** Certified ordinary periodic cell volumes, faces and vertices. */
+sol::table voronoiGeometry(sol::this_state ts, const Cloud &cloud, double seedRadius);
+
 
 /** @} */
 

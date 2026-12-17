@@ -20,12 +20,18 @@ Public names
 .. code:: lua
 
     local dseams = require("dseams")
-    local cloud = dseams.read("water.lammpstrj", {type = 2})
+    local cloud = dseams.read("input/traj/exampleTraj.lammpstrj", {type = 2})
     local types = dseams.chill_plus(cloud, {cutoff = 3.5, type = 2})
     local nl = dseams.core.neighListO(3.5, cloud, 2)
 
 ``read``
     suffix-dispatching loader.
+
+``has_chemfiles``
+    true when this build reads PDB, GRO, and DCD through chemfiles.
+
+``has_readcon``
+    true when this build reads ``.con`` through readcon-core.
 
 ``neighbors``
     cutoff neighbour list by atom ID.
@@ -54,8 +60,38 @@ Public names
 ``cages``
     seeded HC/DDC per-atom flags.
 
+``cages_by_signature``
+    closed cages selected by their face census.
+
+``guest_occupancy``
+    assign guest atoms to periodic cage centres.
+
+``fingerprint``
+    label-independent bonded-topology keys.
+
+``topology_library``
+    serialize topology keys under a label.
+
+``classify_topology``
+    name atoms from one or more key libraries.
+
+``ion_environment``
+    classify ion hydration shells by ice flags.
+
+``shell_ring_census``
+    count rings that intersect a shell.
+
 ``hbonds``
     hydrogen-bond adjacency table.
+
+``directed_hbonds``
+    donor, hydrogen and acceptor IDs and geometry.
+
+``hbond_lifetime``
+    streaming lifetime accumulator.
+
+``voronoi``
+    certified periodic cell and image-resolved face geometry.
 
 ``density``
     Cartesian number-density profile.
@@ -154,8 +190,8 @@ raw bind. Wrapped names spell optionals in Lua (``sol::optional``).
 Names without a Lua wrapper need every argument the bound C++
 signature requires.
 
-~read~(path[, opts])
---------------------
+``read(path[, opts])``
+----------------------
 
 Suffix-dispatching loader. Returns a ``PointCloud``.
 
@@ -191,8 +227,8 @@ The type argument is any LAMMPS type (the ``O`` is historical).
 ..
    # proseguard:on proselint.Uncomparables
 
-~neighbors~(cloud[, opts])
---------------------------
+``neighbors(cloud[, opts])``
+----------------------------
 
 Cutoff neighbour list by atom ID. Calls
 ``core.neighListO(opts.cutoff or 3.5, cloud, opts.type or 1)``.
@@ -204,8 +240,8 @@ Pair neighbours
 ``neighbors_pair(cloud[, opts])`` returns an I-J cutoff neighbour list. Calls
 ``core.neighListPair(opts.cutoff or 3.5, cloud, opts.type_i or 1, opts.type_j or 2)``. Like-type pairs reuse ``neighListO``.
 
-~cn~(cloud[, opts])
--------------------
+``cn(cloud[, opts])``
+---------------------
 
 Site-site coordination number. Calls ``core.calcCN`` with
 ``opts.type_i`` (default 1), ``opts.type_j`` (default 2),
@@ -213,8 +249,8 @@ Site-site coordination number. Calls ``core.calcCN`` with
 ``floor(cutoff / 0.1)``). ``rhoJ`` is ``nJ / volume`` from the
 partial RDF.
 
-~rdf~(cloud[, opts])
---------------------
+``rdf(cloud[, opts])``
+----------------------
 
 Partial three-dimensional radial distribution function. Calls
 ``core.calcRDF3D`` with ``opts.type_i`` (default 1), ``opts.type_j``
@@ -229,8 +265,8 @@ Shared options and defaults match ``rdf``. The call is
 ``core.calcRunningCN``. Hands back ``{r = r, cn = cn}``, with
 ``rhoJ = nJ / volume``.
 
-~knn~(cloud[, opts])
---------------------
+``knn(cloud[, opts])``
+----------------------
 
 ..
    # proseguard:off proselint.Uncomparables
@@ -256,14 +292,14 @@ state names). Writes no file. Mutates ``cloud``.
 ..
    # proseguard:on proselint.Uncomparables
 
-~chill~(cloud[, opts])
-----------------------
+``chill(cloud[, opts])``
+------------------------
 
 Same pipeline with ``core.getCorrel`` and ``core.getIceTypeNoPrint``.
 Mutates ``cloud``. Writes no file.
 
-~cages~(cloud[, opts])
-----------------------
+``cages(cloud[, opts])``
+------------------------
 
 ..
    # proseguard:off proselint.Uncomparables
@@ -281,91 +317,112 @@ other vertices already carry an HC or DDC label.
 
 .. code:: lua
 
+    local dseams = require("dseams")
+    local cloud = dseams.read("input/traj/exampleTraj.lammpstrj", {type = 2})
     local aff = dseams.cages(cloud, {type = 2})
     local filled = dseams.cages(cloud, {type = 2, complete = true})
 
-~cages_by_signature~(cloud, spec[, opts])
-----------------------------------------
+``cages_by_signature(cloud, spec[, opts])``
+-------------------------------------------
 
 Closed polyhedra whose faces match a ring-size census. ``spec`` is a
-comma list (``4:6,6:8``) or a named table entry (``sodalite``,
-``alpha``, ``512``, ``51262``, ``hc``, ``ddc``). Builds the cutoff
-neighbour graph (``opts.cutoff``, ``opts.type``), primitive rings up
-to ``opts.max_ring`` (default 8), and calls ``core.findBySignature``.
-Hands back an array of tables ``{signature=, faces=, vertices=,
-certificate=}``. Named ``hc`` and ``ddc`` use the TUM finders.
+comma-separated census such as ``"4:6,6:8"``, or one of the named
+signatures ``"sodalite"``, ``"alpha"``, ``"512"``, ``"51262"``, ``"hc"``, and
+``"ddc"``. The helper builds a cutoff neighbour graph with
+``opts.cutoff`` (default 3.5) and ``opts.type`` (default 1), converts it
+to cloud indices, enumerates primitive rings through ``opts.max_ring``
+(default 8), and calls ``core.findBySignature``.
+
+The result is an array of
+``{signature=, faces=, vertices=, certificate=}`` tables. The ``"hc"``
+and ``"ddc"`` names select the corresponding TUM finders.
 
 .. code:: lua
 
     local sod = dseams.cages_by_signature(cloud, "sodalite", {type = 1})
     print(#sod, sod[1] and #sod[1].vertices)
 
-~guest_occupancy~(cloud, cages, guests[, opts])
------------------------------------------------
+``guest_occupancy(cloud, cages, guests[, opts])``
+-------------------------------------------------
 
-Guests (methane, THF, ions; zero-based cloud indices) placed in cages
-given as vertex index lists, each guest to the nearest periodic cage
-centroid within ``opts.radius`` (default 4.0). Hands back
-``{guestsPerCage=, cageOfGuest=, centreDistance=, occupied=,
-multiply=, free=}``; ``cageOfGuest`` is zero-based and ``-1`` for a
-free guest. ``core.periodicCentroid(cloud, atoms)`` is the centroid
-with every atom unwrapped to its minimum image about the first.
+Assign guest atoms such as methane, THF, or ions to cages. ``cages``
+is an array of zero-based cloud-index lists and ``guests`` is an array
+of zero-based cloud indices. Each guest is assigned to the nearest
+periodic cage centroid within ``opts.radius`` (default 4.0).
 
-~fingerprint~(rows[, opts])
----------------------------
+The result is
+``{guestsPerCage=, cageOfGuest=, centreDistance=, occupied=, multiply=, free=}``.
+``cageOfGuest`` contains zero-based cage indices and uses ``-1`` for a
+free guest. ``core.periodicCentroid(cloud, atoms)`` computes a centroid
+after unwrapping every cage atom to its minimum image about the first
+atom.
 
-Label-independent topology keys of the bonded graph given as index
-rows (``core.neighbourListByIndex``). ``opts.hops`` (default 2),
-``opts.max_ring`` (default 7) and ``opts.colours`` (one integer class
-per row, so species never match across types). Hands back ``{key=,
-method=, atomKeys=, classes=, ringCensus=, hops=}``; ``method`` is
-``nauty`` when the engine links nauty, else ``wl``.
+``fingerprint(rows[, opts])``
+-----------------------------
 
-~topology_library~(rows, label[, opts])
----------------------------------------
+Compute label-independent topology keys for a bonded graph represented
+as index rows, such as the result of ``core.neighbourListByIndex``.
+``opts.hops`` defaults to 2 and ``opts.max_ring`` defaults to 7.
+``opts.colours`` may supply one integer class per row so vertices of
+different species cannot match.
 
-The frame's distinct keys as a key library text under ``label``;
-``opts.library`` extends an existing text. Same ``opts`` as
-``fingerprint``.
+The result is
+``{key=, method=, atomKeys=, classes=, ringCensus=, hops=}``. ``method``
+is ``"nauty"`` when the engine links nauty and ``"wl"`` otherwise.
 
-~classify_topology~(rows, library[, opts])
-------------------------------------------
+``topology_library(rows, label[, opts])``
+-----------------------------------------
 
-Names every atom by a key library text, or by a Lua sequence of
-library texts built at different hop counts: then the deepest library
-that holds an atom's key names it and ``opts.hops`` is ignored. Hands
-back ``{labels=, counts=, depth=, matched=}``; unmatched atoms carry
-``""`` under ``counts.unmatched`` and depth ``0``.
+Serialize the frame's distinct topology keys under ``label``.
+``opts.library`` may contain an existing library to extend. ``opts.hops``,
+``opts.max_ring``, and ``opts.colours`` have the same meanings and defaults
+as for ``fingerprint``.
+
+``classify_topology(rows, library[, opts])``
+--------------------------------------------
+
+Name every atom from a key-library string. ``library`` may instead be a
+Lua sequence of library strings made at different hop counts; in that
+case the deepest library containing an atom's key supplies its name and
+``opts.hops`` is ignored.
+
+The result is ``{labels=, counts=, depth=, matched=}``. An unmatched atom
+has an empty string in ``labels``, depth 0, and contributes to
+``counts.unmatched``.
 
 .. code:: lua
 
     local lib2 = dseams.topology_library(rows, "Ic", {hops = 2})
     local lib3 = dseams.topology_library(rows, "Ic", {hops = 3})
-    local named = dseams.classify_topology(rows, { lib3, lib2 })
+    local named = dseams.classify_topology(rows, {lib2, lib3})
     print(named.matched, named.depth[1])
 
-~ion_environment~(cloud, ice, ions[, opts])
--------------------------------------------
+``ion_environment(cloud, ice, ions[, opts])``
+---------------------------------------------
 
-Ions read against a per-atom ice flag list (1-based booleans) by their
-first water shell: ``ice`` when every shell molecule is labelled,
-``liquid`` when none is, ``front`` otherwise. ``ions`` are zero-based
-cloud indices, ``opts.type`` the water type (default 1),
-``opts.cutoff`` the shell radius (default 3.5). Hands back ``{ion=,
-shell=, iceFraction=, state=, members=, nIce=, nFront=, nLiquid=}``;
+Classify each ion from its first water shell against ``ice``, a
+one-based per-atom boolean list. ``ions`` contains zero-based cloud
+indices. ``opts.type`` is the water atom type (default 1), and
+``opts.cutoff`` is the shell radius (default 3.5). A shell is ``"ice"``
+when every member is labelled, ``"liquid"`` when none is labelled, and
+``"front"`` otherwise.
+
+The result is
+``{ion=, shell=, iceFraction=, state=, members=, nIce=, nFront=, nLiquid=}``.
 ``members[i]`` lists ion ``i``'s shell.
 
-~shell_ring_census~(rings, shell[, opts])
------------------------------------------
+``shell_ring_census(rings, shell[, opts])``
+-------------------------------------------
 
-Rings (zero-based index lists, as ``core.ringNetwork`` returns them)
-with a vertex in ``shell``, counted by size up to ``opts.max_ring``
-(default 7): ``census[s + 1]`` is the number of rings of size ``s``.
-With ``env.members[i]`` as the shell this is the hydration-shell ring
-census of ion ``i``.
+Count rings that have at least one vertex in ``shell``. ``rings`` and
+``shell`` contain zero-based cloud indices, as returned by
+``core.ringNetwork`` and ``ion_environment``. Rings larger than
+``opts.max_ring`` (default 7) are ignored. ``census[s + 1]`` is the count
+of rings of size ``s``. Passing ``env.members[i]`` as ``shell`` gives the
+hydration-shell ring census for ion ``i``.
 
-~seededCageAffiliation~(strictRings, strictNList, permRings, permNList[, ringAdjacentCompletion])
--------------------------------------------------------------------------------------------------
+``seededCageAffiliation(strictRings, strictNList, permRings, permNList[, ringAdjacentCompletion])``
+---------------------------------------------------------------------------------------------------
 
 Compiled name on ``dseams.core``. Mutual-graph seeds, permissive-graph
 fill. Hands back ``{hc = hc, ddc = ddc}``, each a 1-based array of
@@ -386,8 +443,28 @@ repeats until a fixed point.
 
 .. code:: lua
 
-    local aff = core.seededCageAffiliation(six_s, idx_s, six_u, idx_u)
-    local filled = core.seededCageAffiliation(six_s, idx_s, six_u, idx_u, true)
+    local dseams = require("dseams")
+    local core = dseams.core
+    local cloud = dseams.read("input/traj/exampleTraj.lammpstrj", {type = 2})
+    local strict = core.neighbourListByIndex(
+      cloud, core.kNearestNeighbourList(cloud, 4, 5.0, 2, true)
+    )
+    local union = core.neighbourListByIndex(
+      cloud, core.kNearestNeighbourList(cloud, 4, 5.0, 2, false)
+    )
+    local function six(rings)
+      local out = {}
+      for _, ring in ipairs(rings) do
+        if #ring == 6 then out[#out + 1] = ring end
+      end
+      return out
+    end
+    local strict_rings = six(core.ringNetwork(strict, 6))
+    local union_rings = six(core.ringNetwork(union, 6))
+    local aff = core.seededCageAffiliation(strict_rings, strict, union_rings, union)
+    local filled = core.seededCageAffiliation(
+      strict_rings, strict, union_rings, union, true
+    )
 
 ``dseams.cages`` passes ``opts.complete or false`` as that fifth
 argument. ``example_lua/library/topology.lua`` calls the compiled
@@ -413,10 +490,17 @@ Both paths agree on the ring count. ``prismAnalysis`` writes
 
 .. code:: lua
 
+    local dseams = require("dseams")
+    local core = dseams.core
+    local path = "input/traj/exampleTraj.lammpstrj"
+    local cloud = dseams.read(path, {type = 2})
     local nList = dseams.neighbors(cloud, {cutoff = 3.5, type = 2})
     local hbn = core.getHbondNetwork(path, cloud, nList, 1, 1)
     local byIndex = core.bondNetworkByIndex(cloud, hbn)
     local rings = core.getPrimitiveRings(byIndex, 6)
+    local out = assert(os.tmpname())
+    os.remove(out)
+    assert(os.execute("mkdir -p " .. out))
     core.prismAnalysis(out .. "/", rings, byIndex, cloud, 6, 1, 1, 1, false)
 
 ..
@@ -429,8 +513,8 @@ build directory:
 
     meson test -C bbdir dseams_legacy_chain
 
-~hbonds~(cloud[, opts])
------------------------
+``hbonds(cloud[, opts])``
+-------------------------
 
 Hydrogen-bond adjacency for the selected sites. The neighbour graph
 uses ``opts.cutoff`` (default 3.5) and ``opts.type`` (default 1).
@@ -447,8 +531,51 @@ uses ``opts.cutoff`` (default 3.5) and ``opts.type`` (default 1).
 Hands back a nested Lua table. Supplying neither ``path`` nor
 ``h_cloud`` is an error.
 
-~density~(cloud[, opts])
+``directed_hbonds(cloud, opts)``
+--------------------------------
+
+Read the cloud with ``all = true``. Required ``opts.donor_types`` and
+``opts.acceptor_types`` are integer arrays of heavy-atom species. The
+hydrogen species ``opts.h_type`` defaults to 2. ``cutoff``, ``dist`` and
+``angle`` default to 3.5 angstroms, 2.42 angstroms and 30 degrees.
+Setting ``exclude_same_mol = false`` permits intramolecular bonds.
+The result is an array of tables with persistent atom IDs ``donor``,
+``hydrogen``, ``acceptor``, distances ``d_DA``, ``d_AH``, and angle ``angle``.
+
+``hbond_lifetime(opts)``
 ------------------------
+
+Creates a native streaming accumulator. The required options are
+``max_lag`` (saved frames; zero retains all lags) and ``dt`` (time
+between saved frames). ``origin_stride`` defaults to 1 and ``directed``
+defaults to true. The object is collected by Lua.
+
+``lifetime:push(edges)``
+    add an array of tables containing integer
+    ``donor`` and ``acceptor`` IDs. Pass an empty table for an empty frame.
+
+``lifetime:curve()``
+    return arrays ``lag_time``, ``intermittent``,
+    ``continuous``, and ``n_origins`` (eligible origin frames per lag).
+
+`Measure hydrogen-bond geometry and lifetimes <../tutorials/hydrogen-bonds.rst>`_
+shows the trajectory loop and interpretation.
+
+``voronoi(cloud[, opts])``
+--------------------------
+
+Tessellates the selected generators in their periodic box.
+``seed_radius`` is the initial radius in angstrom (zero estimates the
+mean site spacing). The certified result contains ``volumes``,
+``surface_areas``, ``site_offsets``, ``face_areas``, ``neighbours``,
+``shifts``, ``face_offsets``, and ``vertex_offsets``. Neighbour indices
+are one-based; offsets count faces and vertices from zero.
+
+See `Measure periodic Voronoi geometry <../tutorials/voronoi.rst>`_
+for a one-site example and face inspection.
+
+``density(cloud[, opts])``
+--------------------------
 
 ..
    # proseguard:off rgoswami.ReviewRegister
@@ -476,16 +603,16 @@ userdata accepted by ``density``, ``pairs``, and ``domain``. Site kinds
 live on ``dseams.core.Kind`` (alias ``SiteKind``), including ``polar``
 and ``apolar``.
 
-~pairs~(cloud, opts)
---------------------
+``pairs(cloud, opts)``
+----------------------
 
 Requires ``opts.table``. Maps the cloud to ionic sites and returns
 mutual nearest unlike pairs as
 ``{pairs = pairs, count = count, n_cation = n_cation, n_anion = n_anion}``.
 Each pair contains the original atom IDs.
 
-~domain~(cloud, opts)
----------------------
+``domain(cloud, opts)``
+-----------------------
 
 Requires ``opts.table`` and ``opts.kind``. The graph joins mapped sites
 within ``opts.cutoff`` (default 3.5). Hands back

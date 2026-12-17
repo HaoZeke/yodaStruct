@@ -1,17 +1,23 @@
 {
-  description = "d-SEAMS Lua and Fennel library (require(\"dseams\"))";
+  description = "Lua and Fennel front end for d-SEAMS: LAMMPS, XYZ, optional .con (readcon-core) and PDB/GRO/DCD (chemfiles) reads; neighbour lists, rings, cages, CHILL and CHILL+, Steinhardt Ql, RDF, coordination numbers, density, hydrogen bonds, topology fingerprints, and site domains";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgsIntelDarwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     # Source only: meson builds seams-core as a static subproject.
     seams-core = {
-      url = "github:d-SEAMS/seams-core/d1983d537dacad4a776e6fcaead5fee752f3cc1d";
+      # [[[cog
+      # import dseams_version as v
+      # cog.outl(f'      url = "github:d-SEAMS/seams-core/v{v.VERSION}";')
+      # ]]]
+      url = "github:d-SEAMS/seams-core/v2.18.4";
+      # [[[end]]]
       flake = false;
     };
   };
 
   outputs =
-    { self, nixpkgs, seams-core }:
+    { self, nixpkgs, nixpkgsIntelDarwin, seams-core }:
     let
       inherit (nixpkgs) lib;
       systems = [
@@ -21,7 +27,12 @@
         "aarch64-darwin"
       ];
       forAllSystems = lib.genAttrs systems;
-      pkgsFor = system: nixpkgs.legacyPackages.${system};
+      pkgsFor =
+        system:
+        if system == "x86_64-darwin" then
+          nixpkgsIntelDarwin.legacyPackages.${system}
+        else
+          nixpkgs.legacyPackages.${system};
     in
     {
       packages = forAllSystems (

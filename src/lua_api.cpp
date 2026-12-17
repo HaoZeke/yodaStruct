@@ -12,6 +12,7 @@
 #include <cluster.hpp>
 #include <density.hpp>
 #include <franzblau.hpp>
+#include <generic.hpp>
 #include <cage_enum.hpp>
 #include <mol_sys.hpp>
 #include <neighbours.hpp>
@@ -27,9 +28,16 @@
 #include <topo_fingerprint.hpp>
 #include <topo_one_dim.hpp>
 #include <topo_two_dim.hpp>
+#include <trajectory.hpp>
 #include <voronoi_qlm.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -152,7 +160,23 @@ Cloud readLammpsTrjreduced(std::string filename, int targetFrame, int typeI,
 
 Cloud readXYZ(const std::string &filename) { return sinp::readXYZ(filename); }
 
-#ifdef SEAMS_HAS_CHEMFILES
+bool has_chemfiles() {
+#if defined(SEAMS_HAS_CHEMFILES) && !defined(DSEAMS_DISABLE_CHEMFILES)
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool has_readcon() {
+#if defined(SEAMS_HAS_READCON) && !defined(DSEAMS_DISABLE_READCON)
+  return true;
+#else
+  return false;
+#endif
+}
+
+#if defined(SEAMS_HAS_CHEMFILES) && !defined(DSEAMS_DISABLE_CHEMFILES)
 Cloud readChemfiles(std::string filename, int targetFrame,
                     sol::optional<int> typeFilter) {
   Cloud scratch;
@@ -161,7 +185,7 @@ Cloud readChemfiles(std::string filename, int targetFrame,
 }
 #endif
 
-#ifdef SEAMS_HAS_READCON
+#if defined(SEAMS_HAS_READCON) && !defined(DSEAMS_DISABLE_READCON)
 Cloud readCon(std::string filename, int targetFrame) {
   Cloud scratch;
   return sinp::readCon(filename, targetFrame, scratch);
@@ -391,6 +415,41 @@ sol::table guestOccupancy(sol::this_state ts, const Cloud &cloud,
   return out;
 }
 
+sol::table guestOccupancyBoth(sol::this_state ts, const Cloud &cloud,
+                              std::vector<std::vector<int>> cages,
+                              std::vector<std::vector<std::vector<int>>> faces,
+                              std::vector<int> guests, double radius) {
+  sol::state_view lua(ts);
+  const auto both = site::guestOccupancyBoth(cloud, cages, faces, guests, radius);
+  auto pack = [&](const site::GuestOccupancy &occ) {
+    sol::table t = lua.create_table(0, 6);
+    t["guestsPerCage"] = sol::as_table(occ.guestsPerCage);
+    t["cageOfGuest"] = sol::as_table(occ.cageOfGuest);
+    t["centreDistance"] = sol::as_table(occ.centreDistance);
+    t["occupied"] = occ.occupied;
+    t["multiply"] = occ.multiply;
+    t["free"] = occ.free;
+    return t;
+  };
+  sol::table out = lua.create_table(0, 2);
+  out["radius"] = pack(both.radius);
+  out["inside"] = pack(both.inside);
+  return out;
+}
+
+sol::table shellRings(sol::this_state ts, std::vector<std::vector<int>> waterRings,
+                      std::vector<std::vector<int>> nList, int ion,
+                      std::vector<int> shell, sol::optional<int> maxRingSize) {
+  sol::state_view lua(ts);
+  const auto sh =
+      site::shellRings(waterRings, nList, ion, shell, maxRingSize.value_or(7));
+  sol::table out = lua.create_table(0, 3);
+  out["census"] = sol::as_table(sh.census);
+  out["capped"] = sh.capped;
+  out["broken"] = sh.broken;
+  return out;
+}
+
 std::vector<int> shellRingCensus(std::vector<std::vector<int>> rings, std::vector<int> shell,
                                  sol::optional<int> maxRingSize) {
   return site::shellRingCensus(rings, shell, maxRingSize.value_or(7));
@@ -537,6 +596,56 @@ sol::table voronoiFacetWeights(sol::this_state ts, const Cloud &yCloud,
   return out;
 }
 
+sol::table voronoiGeometry(sol::this_state ts, const Cloud &cloud, double seedRadius) {
+  sol::state_view lua(ts);
+  if (seedRadius < 0.0 || !std::isfinite(seedRadius)) {
+    throw std::invalid_argument("Voronoi seed radius must be nonnegative and finite");
+  }
+  const auto box = gen::makeFracBox(cloud);
+  if (!box.ok || cloud.nop <= 0) {
+    throw std::invalid_argument("Voronoi geometry needs a periodic frame");
+  }
+  if (seedRadius == 0.0) {
+    // Use the mean generator spacing as the initial search radius.
+    seedRadius = std::cbrt(box.lx) * std::cbrt(box.ly) * std::cbrt(box.lz) /
+                 std::cbrt(static_cast<double>(cloud.nop));
+  }
+  const auto cells = chill::voronoiCells(cloud, seedRadius);
+  std::vector<double> volumes, surfaces, areas;
+  std::vector<int> neighbours;
+  std::vector<std::array<int, 3>> shifts;
+  std::vector<std::array<double, 3>> vertices;
+  std::vector<std::size_t> siteOffsets{0}, faceOffsets{0};
+  volumes.reserve(cells.size());
+  surfaces.reserve(cells.size());
+  siteOffsets.reserve(cells.size() + 1);
+  for (const auto &cell : cells) {
+    if (!cell.certified) {
+      throw std::runtime_error("Voronoi search could not certify every cell");
+    }
+    volumes.push_back(cell.volume);
+    surfaces.push_back(cell.surfaceArea);
+    for (const auto &face : cell.faces) {
+      areas.push_back(face.area);
+      neighbours.push_back(face.neighbour + 1);
+      shifts.push_back(face.shift);
+      vertices.insert(vertices.end(), face.vertices.begin(), face.vertices.end());
+      faceOffsets.push_back(vertices.size());
+    }
+    siteOffsets.push_back(areas.size());
+  }
+  sol::table geometry = lua.create_table(0, 8);
+  geometry["volumes"] = sol::as_table(volumes);
+  geometry["surface_areas"] = sol::as_table(surfaces);
+  geometry["site_offsets"] = sol::as_table(siteOffsets);
+  geometry["face_areas"] = sol::as_table(areas);
+  geometry["neighbours"] = sol::as_table(neighbours);
+  geometry["shifts"] = sol::as_nested(shifts);
+  geometry["face_offsets"] = sol::as_table(faceOffsets);
+  geometry["vertex_offsets"] = sol::as_nested(vertices);
+  return geometry;
+}
+
 sol::table classifyTemplates(sol::this_state ts, const Cloud &cloud,
                              std::vector<std::vector<int>> nList, int kNeigh) {
   sol::state_view lua(ts);
@@ -580,10 +689,12 @@ void registerIO(sol::state_view lua, sol::table m) {
   m.set_function("readLammpsTrjO", readLammpsTrjO);
   m.set_function("readLammpsTrjreduced", readLammpsTrjreduced);
   m.set_function("readXYZ", readXYZ);
-#ifdef SEAMS_HAS_CHEMFILES
+  m.set_function("has_chemfiles", has_chemfiles);
+  m.set_function("has_readcon", has_readcon);
+#if defined(SEAMS_HAS_CHEMFILES) && !defined(DSEAMS_DISABLE_CHEMFILES)
   m.set_function("readChemfiles", readChemfiles);
 #endif
-#ifdef SEAMS_HAS_READCON
+#if defined(SEAMS_HAS_READCON) && !defined(DSEAMS_DISABLE_READCON)
   m.set_function("readCon", readCon);
 #endif
   m.set_function("readFrameOnlyOne", sinp::readLammpsTrjreduced);
@@ -591,6 +702,126 @@ void registerIO(sol::state_view lua, sol::table m) {
   m.set_function("readFrame", sinp::readLammpsTrjO);
   m.set_function("writeDump", writeDump);
   m.set_function("writeHistogram", writeHistogram);
+}
+
+sol::table directedHydrogenBonds(sol::this_state ts, const Cloud &cloud,
+                                 std::vector<int> donors,
+                                 std::vector<int> acceptors, int hydrogen,
+                                 double cutoff, double dist, double angle,
+                                 bool excludeSameMol) {
+  sol::state_view lua(ts);
+  if (cloud.nop == 0) {
+    throw std::invalid_argument("hydrogen-bond geometry needs a nonempty frame");
+  }
+  if (!(cutoff > 0.0) || !(dist > 0.0) || !(angle > 0.0) ||
+      !std::isfinite(cutoff) || !std::isfinite(dist) ||
+      !std::isfinite(angle)) {
+    throw std::invalid_argument("hydrogen-bond cutoffs must be positive and finite");
+  }
+  if (hydrogen <= 0 || std::find(donors.begin(), donors.end(), hydrogen) != donors.end() ||
+      std::find(acceptors.begin(), acceptors.end(), hydrogen) != acceptors.end()) {
+    throw std::invalid_argument("hydrogen type must be positive and distinct from heavy-atom types");
+  }
+  const auto edges = bond::directedHydrogenBonds(
+      cloud, cutoff, dist, angle, donors, acceptors, hydrogen, excludeSameMol);
+  if (edges.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    throw std::length_error("too many directed bonds for a Lua table");
+  }
+  sol::table result = lua.create_table(static_cast<int>(edges.size()), 0);
+  for (std::size_t i = 0; i < edges.size(); ++i) {
+    const auto &edge = edges[i];
+    sol::table row = lua.create_table(0, 6);
+    row["donor"] = cloud.pts.at(static_cast<std::size_t>(edge.donor)).atomID;
+    row["hydrogen"] = cloud.pts.at(static_cast<std::size_t>(edge.hydrogen)).atomID;
+    row["acceptor"] = cloud.pts.at(static_cast<std::size_t>(edge.acceptor)).atomID;
+    row["d_DA"] = edge.d_DA;
+    row["d_AH"] = edge.d_AH;
+    row["angle"] = edge.angle;
+    result[i + 1] = row;
+  }
+  return result;
+}
+
+namespace {
+int bondId(const sol::table &row, const char *key) {
+  const auto object = row.get<sol::object>(key);
+  if (object.get_type() != sol::type::number) {
+    throw std::invalid_argument("each edge needs integer donor and acceptor IDs");
+  }
+  const double value = object.as<double>();
+  if (!std::isfinite(value) || value != std::trunc(value) ||
+      value < std::numeric_limits<int>::min() ||
+      value > std::numeric_limits<int>::max()) {
+    throw std::invalid_argument("each edge needs integer donor and acceptor IDs");
+  }
+  return static_cast<int>(value);
+}
+
+void pushHbondEdges(traj::HbondLifetimeAccumulator &self, const sol::table &edges) {
+  std::vector<int> donors, acceptors;
+  const std::size_t count = edges.size();
+  donors.reserve(count);
+  acceptors.reserve(count);
+  for (std::size_t i = 1; i <= count; ++i) {
+    const auto row = edges.get<sol::optional<sol::table>>(i);
+    if (!row) {
+      throw std::invalid_argument("edges must be an array of donor-acceptor tables");
+    }
+    donors.push_back(bondId(*row, "donor"));
+    acceptors.push_back(bondId(*row, "acceptor"));
+  }
+  if (!self.push(donors.data(), acceptors.data(), donors.size())) {
+    throw std::runtime_error("could not accumulate hydrogen-bond frame");
+  }
+}
+} // namespace
+
+void registerHbondLifetime(sol::table m) {
+  m.new_usertype<traj::HbondLifetimeAccumulator>(
+      "HbondLifetime", sol::no_constructor,
+      "push", &pushHbondEdges,
+      "curve",
+      [](sol::this_state ts, const traj::HbondLifetimeAccumulator &self) {
+        sol::state_view lua(ts);
+        std::vector<double> time, intermittent, continuous;
+        std::vector<std::size_t> origins;
+        self.curve(time, intermittent, continuous, origins);
+        sol::table result = lua.create_table(0, 4);
+        result["lag_time"] = sol::as_table(time);
+        result["intermittent"] = sol::as_table(intermittent);
+        result["continuous"] = sol::as_table(continuous);
+        result["n_origins"] = sol::as_table(origins);
+        return result;
+      },
+      "fit",
+      [](sol::this_state ts, const traj::HbondLifetimeAccumulator &self,
+         sol::optional<double> t_start, sol::optional<double> t_end) {
+        sol::state_view lua(ts);
+        traj::DecayFitResult cFit{}, sFit{};
+        if (!self.fit(t_start.value_or(0.0), t_end.value_or(0.0), cFit, sFit)) {
+          throw std::runtime_error("could not fit hydrogen-bond lifetime curves");
+        }
+        sol::table result = lua.create_table(0, 4);
+        result["tau_c_int"] = cFit.tauIntegral;
+        result["tau_c_exp"] = cFit.tauExp;
+        result["tau_s_int"] = sFit.tauIntegral;
+        result["tau_s_exp"] = sFit.tauExp;
+        return result;
+      });
+  m.set_function("newHbondLifetime", [](lua_Integer lag, double dt,
+                                       lua_Integer stride, bool directed) {
+    if (lag < 0 || stride <= 0 ||
+        static_cast<std::uintmax_t>(lag) > std::numeric_limits<std::size_t>::max() ||
+        static_cast<std::uintmax_t>(stride) > std::numeric_limits<std::size_t>::max()) {
+      throw std::invalid_argument("max_lag must be nonnegative and origin_stride positive");
+    }
+    auto out = std::make_unique<traj::HbondLifetimeAccumulator>(
+        static_cast<std::size_t>(lag), static_cast<std::size_t>(stride), dt, directed);
+    if (!out->valid()) {
+      throw std::invalid_argument("invalid hydrogen-bond lifetime lag, stride, or timestep");
+    }
+    return out;
+  });
 }
 
 void registerNeighbours(sol::state_view lua, sol::table m) {
@@ -629,6 +860,8 @@ void registerNeighbours(sol::state_view lua, sol::table m) {
   // and a container userdata both bind to a by-value vector; a reference
   // parameter accepts only the userdata and reads a table as garbage
   m.set_function("neighborList", nneigh::neighListO);
+  m.set_function("directedHydrogenBonds", directedHydrogenBonds);
+  registerHbondLifetime(m);
   m.set_function("bondNetworkByIndex",
                  [](const Cloud &yCloud, std::vector<std::vector<int>> nList) {
                    return sol::as_nested(neighbourListByIndex(yCloud, nList));
@@ -710,6 +943,8 @@ void registerRings(sol::state_view lua, sol::table m) {
   m.set_function("topologyLibrary", topologyLibrary);
   m.set_function("classifyTopology", classifyTopology);
   m.set_function("guestOccupancy", guestOccupancy);
+  m.set_function("guestOccupancyBoth", guestOccupancyBoth);
+  m.set_function("shellRings", shellRings);
   m.set_function("periodicCentroid", periodicCentroid);
   m.set_function("shellRingCensus", shellRingCensus);
 }
@@ -751,7 +986,10 @@ void registerOrder(sol::state_view lua, sol::table m) {
   m.set_function("steinhardtQl", steinhardtQl);
   m.set_function("steinhardtQlVoronoi", steinhardtQlVoronoi);
   m.set_function("voronoiFacetWeights", voronoiFacetWeights);
+  m.set_function("voronoiGeometry", voronoiGeometry);
   // Legacy spellings kept for the bulk example scripts
+  // Mutate in place and return the same Cloud&. conda sol is older
+  // than the vendored header and has no sol::returns_self.
   m.set_function("chillPlus_cij",
                  sol::policies(
                      [](Cloud &c, const std::vector<std::vector<int>> &n,
