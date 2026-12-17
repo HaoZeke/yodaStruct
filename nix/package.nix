@@ -28,7 +28,7 @@ let
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
-    hash = "sha256-s08tDv3kMDDfjdpspsfqYCqY+5g1Y7kLC9+Z/zsjaHM=";
+    hash = "sha256-XwFqoj5n6BskNXYMQQC+61zBxWRq4KhX3LA/R5b5hBo=";
   };
   libompPrefix = symlinkJoin {
     name = "yodastruct-libomp";
