@@ -1,7 +1,7 @@
 project(
   'luadseams',
   ['cpp', 'c'],
-version : '2.18.3',
+version : '2.18.4',
   default_options : ['warning_level=1', 'cpp_std=c++20'],
   meson_version : '>=1.3.0'
 )
